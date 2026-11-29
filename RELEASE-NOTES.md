@@ -1,82 +1,57 @@
 # Release notes - genet.device 5.1
 
-Changes since v5.0.
-
-## Bug fixes
-
-- **Two programs opening the network device at the same moment** - two stacks,
-  or a network tool while a stack starts or stops - could set the driver up
-  twice, or free it under one of them, and crash later.
-- **A stack that closed the device without detaching first** could, at that
-  moment, have a network interrupt write into the 68k's exception vectors.
-- **The dropped-packet count** could miss a refused write when several
-  programs wrote at once.
-
-# Release notes - genet.device 5.0
-
 Changes since v4.4 and v3.17.
 
-**One driver for every network stack.** genet.device 5.0 replaces both 4.4 (for
-lwip-amiga) and 3.17 (for SANA-II stacks): the same file serves lwip-amiga
-through its fast netdev interface, and Roadshow, AmiTCP, Miami or any other
-SANA-II stack. The installer no longer asks which one you want. It runs as fast
-as 4.4 under lwip-amiga and as 3.17 under SANA-II.
+**One driver for every network stack.** genet.device 5.1 replaces both 4.4 (for lwip-amiga)
+and 3.17 (for SANA-II stacks): the same file serves lwip-amiga through its fast netdev
+interface, and Roadshow, AmiTCP, Miami or any other SANA-II stack, each as fast as before.
+The installer no longer asks which one you want.
 
-Update lwip-amiga to 1.9 or newer with it: 1.4 to 1.8 take the SANA-II
-interface, which works but is slower, unless its interface file in
-`DEVS:NetInterfaces/` says `TYPE=NETDEV`. Nothing else to change in your
-configuration.
+Update lwip-amiga to 1.9 or newer with it: 1.4 to 1.8 use the slower SANA-II interface
+unless their interface file in `DEVS:NetInterfaces/` says `TYPE=NETDEV`. Nothing else to
+change in your configuration.
 
 ---
 
 ## What's new
 
-- **One stack uses the port at a time.** The first to bring its interface up
-  has it until it closes it; the other stack's start fails. `genet-stats` and
-  `netdev-stats` work beside either.
-- **SANA-II stacks come up without a cable.** `S2_ONLINE` waits up to 6
-  seconds for the link and then goes online without one; 3.17 failed it.
-- **SANA-II stacks hear about the cable:** plugging it in or out raises the
-  connect and disconnect events.
-- **SANA-II stacks get 4.4's link handling:** the `LINK_MODE`, `AUTONEG` and
-  `FLOW_CONTROL` settings, and a 10 Mbps link that is noticed coming up.
-- **`netdev-stats RXUSECS <n> RXFRAMES <n> TXFRAMES <n>` tunes the interrupt
-  coalescing under a SANA-II stack too**, instead of the 3.17 settings below.
-- **`genet-stats` ships with the driver**, and works beside lwip-amiga as well.
+- **One stack uses the port at a time:** the first to bring its interface up keeps it until
+  it closes it. `genet-stats` and `netdev-stats` work beside either.
+- **SANA-II stacks get 4.4's link handling:** they come up without a cable, hear when it is
+  plugged in or out, and take the `LINK_MODE`, `AUTONEG` and `FLOW_CONTROL` settings.
+- **`netdev-stats` tunes the interrupt coalescing under a SANA-II stack too.**
+- **`genet-stats` ships with the driver.**
 
 ---
 
 ## Settings
 
-- 3.17's `BUDGET`, `PERIODIC_TASK_MS`, `RX_COALESCE_USECS`,
-  `RX_COALESCE_FRAMES`, `TX_COALESCE_FRAMES`, `UNIT_STACK_SIZE` and `USE_DMA`
-  are ignored, so an old `ENV:genet.prefs` still works.
+- 3.17's `BUDGET`, `PERIODIC_TASK_MS`, `RX_COALESCE_USECS`, `RX_COALESCE_FRAMES`,
+  `TX_COALESCE_FRAMES`, `UNIT_STACK_SIZE` and `USE_DMA` are ignored, so an old
+  `ENV:genet.prefs` still works.
 - `USE_MIAMI_WORKAROUND` takes `on`/`off` as well as `1`/`0`.
 
 ---
 
-## Bug fixes (since 3.17)
+## Bug fixes
 
-- **With more than 15 multicast groups joined, or a promiscuous program
-  running, stacks no longer receive other machines' traffic:** it goes only to
-  the programs that asked for promiscuous mode.
-- **Aborting a read on a quiet network returns at once.** It used to wait for
-  the next packet, so a program could hang while quitting.
-- **A program that checks a read with `CheckIO()` just after sending it no
-  longer crashes the machine.** The read looked finished before any packet had
-  arrived, and waiting for it then corrupted memory (Guru 8000000B, or a
-  freeze). The usual network stacks never check a read that early.
-- **A failed open no longer pulls the port from under the programs that already
-  have it open.**
+- **With more than 15 multicast groups joined, or a promiscuous program running,** stacks
+  no longer receive other machines' traffic.
+- **Aborting a read on a quiet network returns at once,** so a program no longer hangs
+  while quitting.
+- **A program that checks a read with `CheckIO()` just after sending it no longer crashes
+  the machine.**
+- **A failed open no longer pulls the port from under the programs that have it open.**
+- **Two programs opening the device at the same moment** could crash the machine later.
+- **A stack that closed the device without detaching first** could corrupt memory.
+- **The dropped-packet count** could miss a refused write.
 
 ---
 
 ## Build & tooling
 
-- `genet-stats` builds in this repository; the separate 3.x repository is no
-  longer needed.
-- Building needs emu68-common 2.5 or newer (`be16()` for the EtherType);
-  `find_package()` names it.
+- `genet-stats` builds in this repository; the separate 3.x repository is no longer needed.
+- Builds against emu68-common 2.7 or newer.
 
 ---
 
