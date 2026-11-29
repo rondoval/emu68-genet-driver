@@ -248,6 +248,21 @@ static void tx_backlog_add(struct GenetUnit *unit, struct IOSana2Req *io)
 }
 
 /**
+ * count_write_drop() - Count a write refused before it reached the ring.
+ * @unit: the unit.
+ *
+ * tx_dropped is a u64 that every writer's task and the unit task add to:
+ * under Forbid(), as tx_ring_put() counts it, so no increment is lost.
+ */
+static void count_write_drop(struct GenetUnit *unit)
+{
+    struct ExecBase *SysBase = unit->sysBase;
+    Forbid();
+    unit->internalStats.tx_dropped++;
+    Permit();
+}
+
+/**
  * sana2_write() - CMD_WRITE / S2_BROADCAST / S2_MULTICAST from BeginIO: send
  * the frame, or park it until the ring has room.
  * @unit: the unit.
@@ -282,14 +297,14 @@ u32 sana2_write(struct GenetUnit *unit, struct IOSana2Req *io)
     }
     if (unlikely(data_len == 0))
     {
-        unit->internalStats.tx_dropped++;
+        count_write_drop(unit);
         io->ios2_WireError = S2WERR_BUFF_ERROR;
         io->ios2_Req.io_Error = S2ERR_NO_RESOURCES;
         return COMMAND_PROCESSED;
     }
     if (unlikely(data_len > S2_TX_MAX_DATALEN))
     {
-        unit->internalStats.tx_dropped++;
+        count_write_drop(unit);
         io->ios2_WireError = S2WERR_GENERIC_ERROR;
         io->ios2_Req.io_Error = S2ERR_MTU_EXCEEDED;
         return COMMAND_PROCESSED;
