@@ -1,3 +1,17 @@
+# Release notes - genet.device 5.1
+
+Changes since v5.0.
+
+## Bug fixes
+
+- **Two programs opening the network device at the same moment** - two stacks,
+  or a network tool while a stack starts or stops - could set the driver up
+  twice, or free it under one of them, and crash later.
+- **A stack that closed the device without detaching first** could, at that
+  moment, have a network interrupt write into the 68k's exception vectors.
+- **The dropped-packet count** could miss a refused write when several
+  programs wrote at once.
+
 # Release notes - genet.device 5.0
 
 Changes since v4.4 and v3.17.

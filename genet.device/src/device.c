@@ -236,6 +236,7 @@ APTR initFunction(struct GenetDevice *base asm("d0"), ULONG segList asm("a0"), s
     base->utilityBase = NULL;
     base->gic400Base = NULL;
 
+    InitSemaphore(&base->openLock);
     if (!reset_guard_install(&base->resetGuard, SysBase, genet_reset_prepare, base,
                              (CONST_STRPTR)"genet.device"))
         Kprintf("[genet] %s: reset guard install failed\n", __func__);
@@ -244,14 +245,13 @@ APTR initFunction(struct GenetDevice *base asm("d0"), ULONG segList asm("a0"), s
 }
 
 /**
- * openLib() - OpenDevice(): open the unit, and give an IOSana2Req-sized request an opener.
+ * open_device() - OpenDevice()'s work, under openLock (openLib()): open the unit, and give an IOSana2Req-sized request an opener.
  * @io: the opening request.
  * @unitNumber: the unit; only 0.
  * @flags: the open flags (SANA2OPF_MINE, SANA2OPF_PROM).
  * @base: the device.
  */
-void openLib(struct IOStdReq *io asm("a1"), LONG unitNumber asm("d0"),
-             ULONG flags asm("d1"), struct GenetDevice *base asm("a6"))
+static void open_device(struct IOStdReq *io, LONG unitNumber, ULONG flags, struct GenetDevice *base)
 {
     struct ExecBase *SysBase = base->sysBase;
     BOOL firstOpen = FALSE;
@@ -398,13 +398,31 @@ void openLib(struct IOStdReq *io asm("a1"), LONG unitNumber asm("d0"),
 }
 
 /**
- * closeLib() - CloseDevice(): take the opener back, close the unit, and expunge at the last close if one is pending.
- * @io: the closing request.
+ * openLib() - OpenDevice().
+ * @io: the opening request.
+ * @unitNumber: the unit; only 0.
+ * @flags: the open flags (SANA2OPF_MINE, SANA2OPF_PROM).
  * @base: the device.
  *
- * Return: expungeLib()'s segment list when the close expunged, else 0.
+ * Exec calls it under Forbid(), which the open's waits break (the prefs file,
+ * the unit task's start): openLock keeps a close, or another open, from
+ * running in between, and an expunge out (expungeLib()).
  */
-ULONG closeLib(struct IOStdReq *io asm("a1"), struct GenetDevice *base asm("a6"))
+void openLib(struct IOStdReq *io asm("a1"), LONG unitNumber asm("d0"),
+             ULONG flags asm("d1"), struct GenetDevice *base asm("a6"))
+{
+    struct ExecBase *SysBase = base->sysBase;
+    ObtainSemaphore(&base->openLock);
+    open_device(io, unitNumber, flags, base);
+    ReleaseSemaphore(&base->openLock);
+}
+
+/**
+ * close_device() - CloseDevice()'s work, under openLock (closeLib()): take the opener back and close the unit.
+ * @io: the closing request.
+ * @base: the device.
+ */
+static void close_device(struct IOStdReq *io, struct GenetDevice *base)
 {
     struct ExecBase *SysBase = base->sysBase;
     struct GenetUnit *unit = (struct GenetUnit *)io->io_Unit;
@@ -428,14 +446,24 @@ ULONG closeLib(struct IOStdReq *io asm("a1"), struct GenetDevice *base asm("a6")
     base->device.dd_Library.lib_OpenCnt--;
 
     if (base->device.dd_Library.lib_OpenCnt == 0)
-    {
         genet_close_libraries(base);
-        if (base->device.dd_Library.lib_Flags & LIBF_DELEXP)
-        {
-            return expungeLib(base);
-        }
-    }
+}
 
+/**
+ * closeLib() - CloseDevice(), under openLock like openLib(); an expunge asked for meanwhile runs once the lock is free.
+ * @io: the closing request.
+ * @base: the device.
+ *
+ * Return: expungeLib()'s segment list when the close expunged, else 0.
+ */
+ULONG closeLib(struct IOStdReq *io asm("a1"), struct GenetDevice *base asm("a6"))
+{
+    struct ExecBase *SysBase = base->sysBase;
+    ObtainSemaphore(&base->openLock);
+    close_device(io, base);
+    ReleaseSemaphore(&base->openLock);
+    if (base->device.dd_Library.lib_OpenCnt == 0 && (base->device.dd_Library.lib_Flags & LIBF_DELEXP))
+        return expungeLib(base);
     return 0;
 }
 
@@ -449,7 +477,8 @@ ULONG expungeLib(struct GenetDevice *base asm("a6"))
 {
     struct ExecBase *SysBase = base->sysBase;
     KprintfT("[genet] %s: Expunging device\n", __func__);
-    if (base->device.dd_Library.lib_OpenCnt > 0)
+    /* An open or close still under way holds openLock across its waits */
+    if (base->device.dd_Library.lib_OpenCnt > 0 || !AttemptSemaphore(&base->openLock))
     {
         KprintfT("[genet] %s: Device is still open, cannot expunge\n", __func__);
         base->device.dd_Library.lib_Flags |= LIBF_DELEXP;
@@ -462,10 +491,13 @@ ULONG expungeLib(struct GenetDevice *base asm("a6"))
         if (!reset_guard_remove(&base->resetGuard))
         {
             KprintfT("[genet] %s: reset guard not removable, staying resident\n", __func__);
+            ReleaseSemaphore(&base->openLock);
             return NULL;
         }
 
         ULONG segList = base->segList;
+        /* Nobody waits for it: no open or close runs, and under Forbid() none starts */
+        ReleaseSemaphore(&base->openLock);
 
         /* Remove yourself from list of devices */
         Forbid();

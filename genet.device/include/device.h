@@ -15,6 +15,7 @@
 
 #include <exec/devices.h>
 #include <exec/interrupts.h>
+#include <exec/semaphores.h>
 #include <exec/types.h>
 
 #include <errors.h>
@@ -457,6 +458,7 @@ struct GenetDevice
 	struct Library *utilityBase;
 	struct Library *gic400Base;
 	struct reset_guard resetGuard; /* pre-reset DMA quiesce hooks */
+	struct SignalSemaphore openLock; /* held through each open and close, whose waits break Exec's Forbid(); expunge only tries it */
 
 	// For now, we'll just assume there can be only one unit
 	struct GenetUnit *unit;

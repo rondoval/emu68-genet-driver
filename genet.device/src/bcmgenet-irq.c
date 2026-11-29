@@ -153,7 +153,12 @@ ULONG bcmgenet_isr0(struct ExecBase *SysBase asm("a6"), struct GenetUnit *unit a
 	if (!(status & (UMAC_IRQ_TXDMA_DONE | UMAC_IRQ_RXDMA_DONE)))
 		unit->internalStats.irq0_other_count++;
 
-	Signal(unit->task, signals);
+	/* A forced close stops the unit task while this server is still installed,
+	 * and the task clears unit->task as it ends: no task, no signal (the
+	 * sources fired are masked above, so they stay quiet). */
+	struct Task *task = unit->task;
+	if (task)
+		Signal(task, signals);
 
 	emu68_barrier();
 	return 1;
