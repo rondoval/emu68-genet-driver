@@ -115,7 +115,7 @@ behaviour needs: `LogicPrefs` (`runtime_config.c`), `LogicMcast` (`sana2_mcast.c
   does not build, so the real one wins wherever it is linked. The register block is a zeroed
   64 KB buffer the program reads back; the cache operations take the exec LVO
   (`EMU68_FORCE_LVO_CACHE_OPS`), as vamos runs no LINE-F opcode; there is no debug sink.
-- **What it needs:** vamos (`pipx install amitools`) and the stack build. Without either the tier
+- **What it needs:** vamos (`pipx install 'amitools[vamos]'`) and the stack build. Without either the tier
   is skipped; a program older than a file it was compiled from (its depfiles in the build dir
   name them) fails, as it would judge code that is no longer there.
 - **What vamos is not:** its dos.library is a reimplementation, so a test that rests on a
