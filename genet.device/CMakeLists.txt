@@ -77,8 +77,7 @@ target_link_libraries(genet.device
         Netdev::netdev_headers
 )
 
-# ROM-able: no writable .data/.bss may sneak in. For the serial backend this
-# instead links debug.lib (+ __divsi3 glue) and skips the ROM check.
+# ROM-able: no writable .data/.bss may sneak in, whichever debug backend is built.
 # Layout contract (entry at offset 0, RT_ENDSKIP, no writable sections) belongs to the
 # linker, not to source order -- see Emu68CommonModuleLayout.cmake.
 emu68_module_layout(genet.device)

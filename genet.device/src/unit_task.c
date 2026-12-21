@@ -150,10 +150,13 @@ void ProcessCommand(struct IOStdReq *io)
  * bottom half (RX delivery, TX-done), periodic housekeeping. It is the ONLY
  * context that calls the stack's nso_* callbacks.
  *
- * The datapath is state-driven, not event-driven: every wakeup, whatever
- * woke it, harvests TX and polls RX, then re-arms. That is why the ISR needs
- * to hand over nothing but a signal, and why the periodic timer carries no
- * datapath work of its own — a timer tick is simply one more wakeup.
+ * Every wakeup, whatever woke it, runs the active personality's datapath
+ * service, which reads the ring state rather than any event record. netdev
+ * harvests TX on every wakeup but polls RX only when the RX signal is set
+ * (netdev_service() says why); SANA-II drains TX and RX on their own signals
+ * (sana2_service()). That is why the ISR needs to hand over nothing but a
+ * signal, and why the periodic timer carries no datapath work of its own: a
+ * timer tick is one more wakeup, and so one more netdev TX harvest.
  */
 static void UnitTask(struct GenetUnit *unit, struct Task *parent)
 {

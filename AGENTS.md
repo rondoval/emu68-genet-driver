@@ -14,7 +14,9 @@ Build through the superbuild's container wrapper from the stack root — never h
 ./scripts/docker-build.sh --target emu68-genet-driver-netdev
 ```
 
-- Debug backend (`pistorm` default | `serial` | `off`): `EMU68_CONFIGURE_ARGS="-DEMU68_DEBUG_BACKEND=serial"`. Selected stack-wide via `emu68-common`; `serial` links `debug.lib` and is not ROM-able.
+- Debug backend (`pistorm` default | `serial` | `off`):
+  `EMU68_CONFIGURE_ARGS="-DEMU68_DEBUG_BACKEND=serial"`. Selected stack-wide via `emu68-common`;
+  `serial` prints through Exec `RawPutChar`, and every backend is ROM-able.
 - The top-level `CMakeLists.txt` adds `runtime-config` (static lib), `genet.device` (the driver), `tools` (`genet-stats`, installed to `C/`) and `tests` (`GenetTest`, the suite's rig, built, not installed), and `find_package`s `GIC400`, `Emu68Common`, and `Netdev`. `devicetree.resource` is a runtime resource, not a build-time package. `VERSTRING` is defined at the top level from project version plus date; `genet.device/CMakeLists.txt` only consumes it, and `device.c` refuses to build without it.
 
 ## Architecture
@@ -35,7 +37,9 @@ Build through the superbuild's container wrapper from the stack root — never h
 - Keep hardware-facing code in `genet.device/` separate from user-configurable defaults in `runtime-config/`.
 - `gic400.library` is a hard runtime dependency for interrupt handling.
 - A reset guard quiesces GENET DMA before the Amiga resets (Ctrl-Amiga-Amiga and `ColdReboot()` / `C:Reboot`); be careful with interrupt-enable, teardown, and reset-guard changes.
-- Branch topology: `main` is the 3.x SANA-II line, `netdev_release` the 4.x netdev release line, `netdev` the integration branch. Keep this out of shipped source comments — it lives here.
+- Branch topology: `main` is the 3.x SANA-II-only line; `netdev_release` is the current line
+  (4.x netdev, then 5.x with both interfaces) and the branch the driver stack tracks. There is
+  no separate integration branch. Keep this out of shipped source comments: it lives here.
 
 ## Runtime config
 
@@ -52,3 +56,8 @@ Build through the superbuild's container wrapper from the stack root — never h
 
 - Code or CMake changes: build with `./scripts/docker-build.sh --target emu68-genet-driver-netdev`, then `tests/run.sh host`: the suite's own modules and the logic tier, the driver's own sources under vamos (`tests/README.md`). The suite builds on emu68-common's test harness (`emu68test`, taken from the stack's install tree): shared test code belongs there, not in `tests/harness/`. The logic programs include driver sources and stand in for the rest with weak stubs in `tests/logic/stubs.c`, so a changed signature or a new cross-file call shows up there first. The host tier also gates the component's own C: kernel-doc on every function, cyclomatic complexity at most 10 (`tests/complexity-allow.txt` holds the exceptions at a ceiling that only goes down), and every command, SANA-II event, prefs key, claim rule and refusal code covered by a test (`tests/TRACEABILITY.md`, rewritten each run). Runtime-config parsing changes: also exercise `runtime-config/`. Interface changes in shared headers or install outputs: validate through the full `emu68-driver-stack` build. Doc-only changes: a Problems check.
 - Hardware, after the machine's owner agreed to the round: `tests/run.sh hw --tier smoke` for a quick check, `--tier full` before a release (every claim rule, refusal, prefs key, cycle and bsdsocktest in both personalities; `tests/README.md`). Speed: `--tier perf` is the verdict, every judged figure no worse than `tests/baselines.json` (the 5.0 seeding boots; re-seed only with `--seeding` runs and `run.sh seed`, the diff read first); `--tier compare --reference-netdev <another build>` is an A/B of two builds on alternating boots when a change needs one, since one run after the other reads as a regression of the first (a second `--reference-*` bisects, `--compare-tests` narrows it). `--tier profile --driver <profile build>` for the per-call costs.
+- **Reading the `[genet]` perf slots:** they nest, they do not partition the time. `rx_flush`
+  times `netdev_rx_flush()`, which runs the stack's receive callback, so `rx_drain` contains
+  `rx_flush`, which contains lwip-amiga's RX input. `tx_harvest` contains the stack's `tx_done`
+  callback (equal counts). Only `tx_submit` is the driver alone. Subtract the nested callback to
+  get the driver's own cost; `rx_flush` is no cache flush.
