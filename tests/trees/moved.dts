@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * moved.dts - no board: the CM4 with a DMA address that is no 68k address. GENET sees
+ * the RAM 0x40000000 higher.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	scb {   /* #address-cells = <2>, #size-cells = <2> */
+		dma-ranges = <0x0 0x41000000  0x0 0x01000000  0x0 0x78800000>;
+
+		ethernet@7d580000 {
+			local-mac-address = [02 00 00 00 00 5e];
+		};
+	};
+};

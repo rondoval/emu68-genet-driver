@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * last-pin-taken.dts - no board: the CM4 with the last of GENET's data pins, 57, taken.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	soc {
+		gpio@7e200000 {
+			gpio-reserved-ranges = <0 30>, <57 1>;
+		};
+	};
+};

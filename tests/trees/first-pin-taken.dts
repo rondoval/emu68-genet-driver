@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * first-pin-taken.dts - no board: the CM4 with the first of GENET's data pins, 46, taken.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	soc {
+		gpio@7e200000 {
+			gpio-reserved-ranges = <0 30>, <46 1>;
+		};
+	};
+};

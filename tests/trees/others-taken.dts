@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * others-taken.dts - no board: the CM4 with every pin but GENET's data pins taken.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	soc {
+		gpio@7e200000 {
+			gpio-reserved-ranges = <0 46>;
+		};
+	};
+};

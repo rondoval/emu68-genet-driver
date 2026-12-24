@@ -28,6 +28,7 @@
  *                                    S2_BROADCAST to broadcast, S2_MULTICAST to a group address
  *     writes=<opener>,<count>        so many 46-byte writes to another station
  *     consumed                       the hardware sent everything on the TX ring (TDMA_CONS_INDEX)
+ *     dma-offset=<n>                 what a DMA address is higher than the 68k's (GenetUnit.dmaOffset)
  *     service                        the unit task's TX pass: the backlog and the writers' events
  *     abort=<request>                AbortIO() of a request the unit task keeps, or a write that waits
  *     link=up|down                   the link as the PHY reports it
@@ -676,7 +677,10 @@ static void print_ring(const struct GenetUnit *unit, const char *prefix)
         return;
     ULONG descriptor = GENET_TX_OFF + (ULONG)(u8)(produced - 1u) * DMA_DESC_SIZE;
     ULONG status = logic_register(unit, descriptor + DMA_DESC_LENGTH_STATUS);
-    const UBYTE *frame = (const UBYTE *)logic_register(unit, descriptor + DMA_DESC_ADDRESS_LO) + GENET_STATUS64_LEN;
+    /* the frame GENET would read, as the 68k finds it */
+    const UBYTE *frame = (const UBYTE *)(logic_register(unit, descriptor + DMA_DESC_ADDRESS_LO) - unit->dmaOffset) +
+                         GENET_STATUS64_LEN;
+    logic_print_flag(prefix, ".ring.staged", (ULONG)(frame - unit->s2->txStaging) < TX_DESCS * RX_BUF_LENGTH);
     logic_print_number(prefix, ".ring.length", ((status >> DMA_BUFLENGTH_SHIFT) & DMA_BUFLENGTH_MASK) - GENET_STATUS64_LEN);
     logic_key(key, prefix, ".ring.destination");
     logic_print_address(key, frame);
@@ -792,6 +796,26 @@ static BOOL step_writes(void *context, const char *prefix, const char *operands)
         if (make_write(unit, cookie, otherStation, numbers, FALSE) == NULL)
             return FALSE;
     print_ring(unit, prefix);
+    return TRUE;
+}
+
+/**
+ * step_dma_offset() - Give GENET's DMA addresses an offset.
+ * @context: the unit.
+ * @prefix: the step's prefix.
+ * @operands: the offset.
+ *
+ * Return: FALSE for no number.
+ */
+static BOOL step_dma_offset(void *context, const char *prefix, const char *operands)
+{
+    struct GenetUnit *unit = context;
+    ULONG offset;
+
+    (void)prefix;
+    if (!logic_numbers(operands, &offset, 1))
+        return FALSE;
+    unit->dmaOffset = offset;
     return TRUE;
 }
 
@@ -1019,6 +1043,7 @@ static const struct LogicStep steps[] = {
     {"reads", step_reads},   {"orphan", step_orphan}, {"cmd", step_cmd},   {"frame", step_frame},
     {"abort", step_abort},   {"link", step_link},   {"miami", step_miami}, {"netdev", step_netdev},
     {"write", step_write},   {"writes", step_writes}, {"consumed", step_consumed}, {"service", step_service},
+    {"dma-offset", step_dma_offset},
 };
 
 static const struct LogicProgram program = {"sana2", steps, LOGIC_COUNT_OF(steps), print_state};

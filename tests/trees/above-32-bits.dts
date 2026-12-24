@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * above-32-bits.dts - no board: the CM4 with a GENET that sees all of the RAM 16 GiB higher.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	scb {   /* #address-cells = <2>, #size-cells = <2> */
+		dma-ranges = <0x4 0x01000000  0x0 0x01000000  0x0 0x78800000>;
+	};
+};

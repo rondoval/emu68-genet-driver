@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * second-name.dts - no board: the CM4 with a node that names its chip second.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	scb {
+		ethernet@7d580000 {
+			compatible = "brcm,bcm2711b0-genet-v5", "brcm,bcm2711-genet-v5";
+		};
+	};
+};

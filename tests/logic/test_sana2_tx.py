@@ -62,9 +62,16 @@ def ring(step: dict[str, str]) -> dict[str, str]:
 def test_a_write_goes_on_the_ring_behind_an_ethernet_header(steps):
     step = steps(*online(""), f"write=a,{OTHER},0x800,50")[-1]
     assert outcome(step) == ("S2ERR_NO_ERROR", "S2WERR_GENERIC_ERROR") and step["kept"] == "no"
-    assert ring(step) == {"produced": "1", "doorbell": "1", "length": str(HEADER + 50), "destination": OTHER,
-                          "source": STATION, "type": f"{IPV4:#010x}", "after_header": f"{PAYLOAD_FIRST:#010x}"}
+    assert ring(step) == {"produced": "1", "doorbell": "1", "staged": "yes", "length": str(HEADER + 50),
+                          "destination": OTHER, "source": STATION, "type": f"{IPV4:#010x}", "after_header": f"{PAYLOAD_FIRST:#010x}"}
     assert [r["request"] for r in replies(step)] == [step["request"]] and step["tx_packets"] == "1"
+
+
+@pytest.mark.parametrize("offset", ["0x40000000", "0xc0000000"])      # the second wraps to a lower address
+def test_a_write_s_descriptor_has_the_address_genet_uses(steps, offset):
+    """The frame is found where the descriptor points, less the DMA offset."""
+    step = steps(f"dma-offset={offset}", *online(""), f"write=a,{OTHER},0x800,50")[-1]
+    assert ring(step)["staged"] == "yes" and ring(step)["destination"] == OTHER
 
 
 @pytest.mark.covers("S2_BROADCAST", "S2_MULTICAST", "SANA-II TX")

@@ -23,3 +23,6 @@ genet_logic_program(LogicSana2 sana2.c ${GENET_LOGIC_SUPPORT}
     ${PROJECT_SOURCE_DIR}/genet.device/src/sana2_api.c ${PROJECT_SOURCE_DIR}/genet.device/src/sana2_mcast.c
     ${PROJECT_SOURCE_DIR}/genet.device/src/bcmgenet-link.c ${PROJECT_SOURCE_DIR}/genet.device/src/sana2_tx.c)
 genet_logic_program(LogicUnitTask unittask.c ${GENET_LOGIC_SUPPORT})
+genet_logic_program(LogicTree tree.c ${GENET_LOGIC_SUPPORT} ${PROJECT_SOURCE_DIR}/genet.device/src/phy_interface.c)
+genet_logic_program(LogicRings rings.c ${GENET_LOGIC_SUPPORT} ${PROJECT_SOURCE_DIR}/genet.device/src/bcmgenet-tx.c
+    ${PROJECT_SOURCE_DIR}/genet.device/src/bcmgenet-rxpool.c)

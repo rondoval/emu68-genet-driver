@@ -3,7 +3,7 @@
 `run.sh` is the entry point; its header lists the tiers. The suite builds on the stack's common
 test harness in emu68-common (its `testing/README.md`: the `emu68test` package, the grammar, the
 logic-program support), which it takes from the stack's install tree, so the stack has to be built
-once (`scripts/docker-build.sh`). The host tier needs nothing more. The hardware tiers run on an
+once (`scripts/docker-build.sh`). The host tier also needs vamos and `dtc`, and no Amiga. The hardware tiers run on an
 Amiga through amimcp's Python client, and only after the machine's owner has agreed to the round.
 
 ```sh
@@ -21,7 +21,7 @@ tests/run.sh seed runs/<a> runs/<b> ...          # baselines.json from the seedi
 
 | Tier | What it checks |
 |---|---|
-| `host` | the harness's own parsers and judgements (`unit/`), and the logic tier (`logic/`, below): the driver's own sources under vamos. `ENV:genet.prefs` (every key, the grammar, the clamps, the 3.x keys, LINK_MODE and AUTONEG); SANA-II multicast ranges and the MDF filter they become; interrupt moderation (`NETDEV_CMD_SET_COALESCE`, the RX profiles, the burst ladder, the bulk level); SANA-II reads and delivery (types, 802.3, orphans, RAW, cast flags, the packet filter, the copy functions, the Miami rounding, promiscuous openers), the openers' lifecycle and foreign closes, aborts, `S2_OFFLINE`, `CMD_FLUSH`, `S2_DEVICEQUERY`, `S2_ONEVENT`, the claim's refusals; `NSCMD_DEVICEQUERY`'s list against the handlers; SANA-II writes (the frame on the ring, the refusals, the backlog of a full ring, a failed copy's events); netdev's reception filter and station address. Then the code gates and traceability (below). About 15 s |
+| `host` | the harness's own parsers and judgements (`unit/`), and the logic tier (`logic/`, below): the driver's own sources under vamos. `ENV:genet.prefs` (every key, the grammar, the clamps, the 3.x keys, LINK_MODE and AUTONEG); SANA-II multicast ranges and the MDF filter they become; interrupt moderation (`NETDEV_CMD_SET_COALESCE`, the RX profiles, the burst ladder, the bulk level); SANA-II reads and delivery (types, 802.3, orphans, RAW, cast flags, the packet filter, the copy functions, the Miami rounding, promiscuous openers), the openers' lifecycle and foreign closes, aborts, `S2_OFFLINE`, `CMD_FLUSH`, `S2_DEVICEQUERY`, `S2_ONEVENT`, the claim's refusals; `NSCMD_DEVICEQUERY`'s list against the handlers; SANA-II writes (the frame on the ring, the refusals, the backlog of a full ring, a failed copy's events); netdev's reception filter and station address; what the driver takes from the device tree, on the CM4's tree in today's form and in that of an Emu68 with `guest-ranges`, and the trees it refuses; the addresses in the descriptors, with a DMA offset and without. Then the code gates and traceability (below). About 30 s |
 | `install` | the driver and genet-stats in place, read back after the reboot |
 | `smoke` | TYPE=AUTO comes up as netdev; the queries any opener may make; the SANA-II commands that would take the unit refused; TCP both ways over a floor; netdev-stats counting; then the same as TYPE=SANA2, held by SANA-II |
 | `full` | nobody holds the unit with the interface removed, each personality takes it once the other let go, every refusal; the opens taken and refused, foreign closes; three remove/add cycles each; LINK_MODE, AUTONEG and FLOW_CONTROL on the wire, the TX backlog at 100 Mb/s; the multicast filter against the PC's sender, coalescing beside SANA-II, S2_OFFLINE/S2_ONLINE, every kept request aborted, the Miami workaround; genet-stats; bsdsocktest's suite in each personality |
@@ -100,7 +100,8 @@ source under test, so its static functions are in reach, and links the sources b
 behaviour needs: `LogicPrefs` (`runtime_config.c`), `LogicMcast` (`sana2_mcast.c` and
 `bcmgenet-mac.c`), `LogicNetdev` (`bcmgenet-dma.c` and `netdev_api.c`), `LogicSana2`
 (`sana2_io.c`, `sana2_api.c`, `sana2_mcast.c`, `sana2_tx.c`, `bcmgenet-link.c`), `LogicUnitTask`
-(`unit_task.c`).
+(`unit_task.c`), `LogicTree` (`devtree_parse.c` and `unit.c`'s pin setup), `LogicRings`
+(`bcmgenet-rx.c`, `bcmgenet-tx.c`, `bcmgenet-rxpool.c`).
 
 - **Steps:** a program's arguments are steps, `name[=operands]`; it prints the state after each
   as `step.N.*` facts in the grammar below, and the test judges them. Each program's header lists
@@ -115,8 +116,11 @@ behaviour needs: `LogicPrefs` (`runtime_config.c`), `LogicMcast` (`sana2_mcast.c
   does not build, so the real one wins wherever it is linked. The register block is a zeroed
   64 KB buffer the program reads back; the cache operations take the exec LVO
   (`EMU68_FORCE_LVO_CACHE_OPS`), as vamos runs no LINE-F opcode; there is no debug sink.
-- **What it needs:** vamos (`pipx install 'amitools[vamos]'`) and the stack build. Without either the tier
-  fails, and so does a program older than a file it was compiled from (its depfiles in the build dir
+- **Device trees:** the CM4's come installed with the harness (`tree_blobs` in emu68-common's
+  `testing/README.md`); `trees/` holds what is made up for genet, each file one of those with one thing
+  changed.
+- **What it needs:** vamos (`pipx install 'amitools[vamos]'`), `dtc` and the stack build. Without one of
+  them the tier fails, and so does a program older than a file it was compiled from (its depfiles in the build dir
   name them), as it would judge code that is no longer there.
 - **What vamos is not:** its dos.library is a reimplementation, so a test that rests on a
   dos.library edge case belongs on the Amiga (the full tier), not here.
@@ -154,6 +158,7 @@ GenetTest and the logic programs print the harness's grammar (`Emu68Common::kv`;
 - `logic/`: the logic tier: its programs, what they add to the harness's support (`support.h`:
   the unit, the driver's numbers by name, the weak stubs), `CMakeLists.txt`, and the tests, a
   file per area.
+- `trees/`: the device trees made up for the logic tier.
 - `gates/`: the code gates and traceability on every host run.
 - `runs/` (not in git): every run's output, and
   in `runs/bench/` what the 5.0 rounds' scripts left: their results, the builds they compared and the

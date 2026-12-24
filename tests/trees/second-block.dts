@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * second-block.dts - no board: the CM4 with a GENET that reaches the second block of its RAM alone.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	scb {   /* #address-cells = <2>, #size-cells = <2> */
+		dma-ranges = <0x0 0x40000000  0x0 0x40000000  0x0 0x39800000>;
+	};
+};

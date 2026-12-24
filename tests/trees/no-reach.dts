@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * no-reach.dts - no board: the CM4 with a bus that says nothing of the RAM.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	scb {   /* #address-cells = <2>, #size-cells = <2> */
+		dma-ranges = <0x0 0x00000000  0x0 0x00000000  0x0 0x01000000>;
+	};
+};

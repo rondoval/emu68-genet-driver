@@ -14,7 +14,6 @@ genet.device/src/bcmgenet-tx.c:bcmgenet_netdev_tx_submit 20 5.0: the netdev TX h
 genet.device/src/sana2_api.c:sana2_process_command 19 5.0: the SANA-II dispatch, one case per command
 genet.device/src/device.c:beginIO 18 5.0: a request routed by personality and command, the quick ones answered in place
 genet.device/src/device.c:abortIO 18 5.0: an abort routed by where the request waits
-genet.device/src/devtree_parse.c:DevTreeParse 14 5.0: the device tree's properties, each checked as it is read
 tools/genet-stats.c:fetch_stats 14 5.0: one sample of every statistics query the viewer shows
 genet.device/src/netdev_api.c:netdev_process_command 12 5.0: the netdev dispatch, one case per command
 genet.device/src/sana2_io.c:sana2_receive_frame 12 5.0: the delivery of one frame to every opener, then the orphans

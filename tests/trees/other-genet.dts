@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * other-genet.dts - no board: a GENET v5 of another chip, whose pins and PHY the driver does not
+ * know.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	scb {
+		ethernet@7d580000 {
+			compatible = "brcm,bcm7278-genet-v5", "brcm,genet-v5";
+		};
+	};
+};

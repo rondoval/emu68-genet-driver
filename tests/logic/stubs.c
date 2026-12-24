@@ -66,6 +66,17 @@ WEAK void bcmgenet_irq0_enable(struct GenetUnit *unit, u32 irq_mask)
 }
 
 /**
+ * bcmgenet_irq0_clear() - No interrupt status to clear.
+ * @unit: the unit.
+ * @irq_mask: the interrupts.
+ */
+WEAK void bcmgenet_irq0_clear(struct GenetUnit *unit, u32 irq_mask)
+{
+    (void)unit;
+    (void)irq_mask;
+}
+
+/**
  * bcmgenet_set_rx_mode() - Record that the reception filter was programmed.
  * @unit: the unit.
  */
@@ -120,6 +131,118 @@ WEAK void bcmgenet_link_publish(struct GenetUnit *unit, BOOL up, BOOL force)
     (void)unit;
     (void)up;
     (void)force;
+}
+
+/**
+ * UnitTaskStart() - The unit task runs.
+ * @unit: the unit.
+ *
+ * Return: GENET_OK.
+ */
+WEAK u32 UnitTaskStart(struct GenetUnit *unit)
+{
+    (void)unit;
+    return GENET_OK;
+}
+
+/**
+ * UnitTaskStop() - The unit task is gone.
+ * @unit: the unit.
+ */
+WEAK void UnitTaskStop(struct GenetUnit *unit)
+{
+    (void)unit;
+}
+
+/**
+ * bcmgenet_eth_probe() - The UMAC and the PHY are there.
+ * @unit: the unit.
+ *
+ * Return: GENET_OK.
+ */
+WEAK u32 bcmgenet_eth_probe(struct GenetUnit *unit)
+{
+    (void)unit;
+    return GENET_OK;
+}
+
+/**
+ * bcmgenet_eth_unconfigure() - The PHY and the rings are given back.
+ * @unit: the unit.
+ */
+WEAK void bcmgenet_eth_unconfigure(struct GenetUnit *unit)
+{
+    (void)unit;
+}
+
+/**
+ * bcmgenet_gmac_eth_start() - The UMAC and the DMA run.
+ * @unit: the unit.
+ *
+ * Return: GENET_OK.
+ */
+WEAK u32 bcmgenet_gmac_eth_start(struct GenetUnit *unit)
+{
+    (void)unit;
+    return GENET_OK;
+}
+
+/**
+ * bcmgenet_gmac_eth_stop() - The UMAC and the DMA stand still.
+ * @unit: the unit.
+ */
+WEAK void bcmgenet_gmac_eth_stop(struct GenetUnit *unit)
+{
+    (void)unit;
+}
+
+/**
+ * netdev_force_detach() - No stack to detach.
+ * @unit: the unit.
+ */
+WEAK void netdev_force_detach(struct GenetUnit *unit)
+{
+    (void)unit;
+}
+
+/**
+ * netdev_force_stop() - No stack to stop.
+ * @unit: the unit.
+ */
+WEAK void netdev_force_stop(struct GenetUnit *unit)
+{
+    (void)unit;
+}
+
+/**
+ * sana2_multicast_clear() - No multicast ranges to drop.
+ * @unit: the unit.
+ */
+WEAK void sana2_multicast_clear(struct GenetUnit *unit)
+{
+    (void)unit;
+}
+
+/**
+ * netdev_drain_recycle() - No RX buffers released.
+ * @unit: the unit.
+ */
+WEAK void netdev_drain_recycle(struct GenetUnit *unit)
+{
+    (void)unit;
+}
+
+/**
+ * sana2_receive_frame() - A frame nobody reads.
+ * @unit: the unit.
+ * @frame: the frame.
+ * @length: its length.
+ */
+WEAK void sana2_receive_frame(struct GenetUnit *unit, u8 *frame, u32 length)
+{
+    (void)unit;
+    (void)frame;
+    (void)length;
 }
 
 /* RX and TX rings and the RX pool: empty, and nothing to move. */
