@@ -390,6 +390,7 @@ struct GenetUnit
 	CONST_STRPTR compatible;
 	const u8 *localMacAddress;
 	struct tGpioRegs *gpioBase;
+	struct system_timer *timer; /* timing.h: what every wait and time stamp reads */
 
 	/* PHY */
 	phy_interface_t phy_interface;

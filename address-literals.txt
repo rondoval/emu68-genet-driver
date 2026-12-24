@@ -1,0 +1,5 @@
+# Numbers from 0x80000000 on that are no peripheral's address: <file> <value> <reason>.
+# Read by emu68-common/scripts/address-literal-check.py, which the stack's build runs.
+
+genet.device/include/genet/brcmphy.h 0xFFFFFC00        a mask: the maker in a PHY's ID
+genet.device/include/genet/bcmgenet-regs.h 0x80000000  a bit of the transmit status block

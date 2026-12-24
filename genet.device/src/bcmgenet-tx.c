@@ -156,7 +156,7 @@ ULONG bcmgenet_tx_harvest(struct GenetUnit *unit)
 		return 0;
 	}
 
-	PERF_T0(t_harvest);
+	PERF_T0(&unit->gu_Perf, t_harvest);
 	u16 hw_cons = (u16)(mmio_read32(BCMGENET_REG(unit, TDMA_CONS_INDEX)) & DMA_C_INDEX_MASK);
 
 	APTR batch[TX_DONE_BATCH];
@@ -352,7 +352,7 @@ LONG bcmgenet_netdev_tx_submit(struct GenetUnit *unit, const struct NetDevTxDesc
 	 * read from the hardware consumer index, so a slow harvest never costs ring
 	 * capacity.
 	 */
-	PERF_T0(t_submit); /* driver-internal submit: validate + cache prime + ring writes + doorbell */
+	PERF_T0(&unit->gu_Perf, t_submit); /* driver-internal submit: validate + cache prime + ring writes + doorbell */
 	ULONG accepted = 0;
 	BOOL kick = FALSE;
 	BOOL full = FALSE;

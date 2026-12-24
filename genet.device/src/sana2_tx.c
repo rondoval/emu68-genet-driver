@@ -283,7 +283,7 @@ u32 sana2_write(struct GenetUnit *unit, struct IOSana2Req *io)
     struct GenetS2 *s2 = unit->s2;
     const u32 data_len = io->ios2_DataLength;
 
-    PERF_T0(t_submit);
+    PERF_T0(&unit->gu_Perf, t_submit);
     io->ios2_Req.io_Error = S2ERR_NO_ERROR;
     if (io->ios2_Req.io_Command == S2_BROADCAST)
         memset(io->ios2_DstAddr, 0xff, sizeof(unit->currentMacAddress));

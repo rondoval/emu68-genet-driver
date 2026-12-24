@@ -34,12 +34,12 @@
  */
 static inline s32 mdio_wait_idle(struct GenetUnit *unit)
 {
-	u32 deadline = get_time() + MDIO_TIMEOUT_US;
+	u32 deadline = get_time(unit->timer) + MDIO_TIMEOUT_US;
 
-	delay_us(MDIO_C22_XFER_US);
+	delay_us(unit->timer, MDIO_C22_XFER_US);
 	while (mmio_read32(unit->genetBase + MDIO_CMD) & MDIO_START_BUSY)
 	{
-		if (time_deadline_passed(get_time(), deadline))
+		if (time_deadline_passed(get_time(unit->timer), deadline))
 			return -ETIMEDOUT;
 	}
 

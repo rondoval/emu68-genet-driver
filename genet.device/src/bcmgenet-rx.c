@@ -67,7 +67,7 @@ enum genet_rx_mode
  */
 static void netdev_rx_flush(struct GenetUnit *unit, struct NetDevRxDesc *batch, ULONG n)
 {
-	PERF_T0(t_flush);
+	PERF_T0(&unit->gu_Perf, t_flush);
 	ULONG consumed = unit->ndStackOps->nso_RxInput(unit->ndStackCtx, batch, n);
 	PERF_ADD(&unit->gu_Perf, GP_RX_FLUSH, t_flush);
 
@@ -129,7 +129,7 @@ static inline __attribute__((always_inline)) s32 bcmgenet_rx_drain(struct GenetU
 		}
 	}
 
-	PERF_T0(t_drain);
+	PERF_T0(&unit->gu_Perf, t_drain);
 	struct NetDevRxDesc *batch = unit->ndRxBatchDescs; /* netdev: ndRxBatch entries, ATTACH-allocated */
 	ULONG batched = 0;
 
@@ -160,7 +160,7 @@ static inline __attribute__((always_inline)) s32 bcmgenet_rx_drain(struct GenetU
 		u8 *addr; /* the buffer that left the ring */
 	} scan[RX_DESCS];
 
-	PERF_T0(t_scan);
+	PERF_T0(&unit->gu_Perf, t_scan);
 	for (u16 k = 0; k < to_process; k++)
 	{
 		struct enet_cb *rx_cb = &unit->rx_ring.rx_control_block[(u8)(rx_cons_index + k)];

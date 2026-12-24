@@ -55,12 +55,12 @@ void bcmgenet_disable_dma(struct GenetUnit *unit)
 		{
 			break;
 		}
-		delay_us(1);
+		delay_us(unit->timer, 1);
 	}
 
 	/* Let both engines drain whatever they had in flight. A busy wait, but
 	 * this runs only at start, stop and the pre-reset quiesce. */
-	delay_ms(10);
+	delay_ms(unit->timer, 10);
 
 	mmio_clear32(BCMGENET_REG(unit, RDMA_REG_BASE + DMA_CTRL), GENET_DMA_OFF);
 	for (u32 timeout = 0; timeout < DMA_TIMEOUT_VAL; timeout++)
@@ -70,13 +70,13 @@ void bcmgenet_disable_dma(struct GenetUnit *unit)
 		{
 			break;
 		}
-		delay_us(1);
+		delay_us(unit->timer, 1);
 	}
 	KprintfT("[genet] %s: DMA disabled\n", __func__);
 
 	/* Flush TX queues */
 	mmio_write32(1, BCMGENET_REG(unit, UMAC_TX_FLUSH));
-	delay_us(10);
+	delay_us(unit->timer, 10);
 	mmio_write32(0, BCMGENET_REG(unit, UMAC_TX_FLUSH));
 }
 
@@ -409,9 +409,9 @@ u32 bcmgenet_init_dma(struct GenetUnit *unit)
 
 	/* Flush RX */
 	mmio_set32(BCMGENET_REG(unit, GENET_SYS_OFF + SYS_RBUF_FLUSH_CTRL), BIT(0));
-	delay_us(10);
+	delay_us(unit->timer, 10);
 	mmio_clear32(BCMGENET_REG(unit, GENET_SYS_OFF + SYS_RBUF_FLUSH_CTRL), BIT(0));
-	delay_us(10);
+	delay_us(unit->timer, 10);
 
 	/* Init rDma */
 	mmio_write32(DMA_MAX_BURST_LENGTH, unit->genetBase + RDMA_REG_BASE + DMA_SCB_BURST_SIZE);

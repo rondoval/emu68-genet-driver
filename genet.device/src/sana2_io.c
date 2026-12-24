@@ -246,7 +246,7 @@ static inline BOOL copy_packet(struct GenetUnit *unit, struct IOSana2Req *io, u8
     if (unit->device->runtimeConfig.use_miami_workaround)
         copy_length = (copy_length + 3u) & ~3u;
 
-    PERF_T0(t_copy);
+    PERF_T0(&unit->gu_Perf, t_copy);
     if (unlikely(length == 0 || opener->CopyToBuff == NULL ||
                  !opener->CopyToBuff(io->ios2_Data, frame, copy_length)))
     {
@@ -258,7 +258,7 @@ static inline BOOL copy_packet(struct GenetUnit *unit, struct IOSana2Req *io, u8
     PERF_ADD(&unit->gu_Perf, GP_RX_COPY, t_copy);
     io->ios2_DataLength = length;
 
-    PERF_T0(t_reply);
+    PERF_T0(&unit->gu_Perf, t_reply);
     ReplyMsg((struct Message *)io);
     PERF_ADD(&unit->gu_Perf, GP_RX_REPLY, t_reply);
     return TRUE;

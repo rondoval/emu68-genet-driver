@@ -18,8 +18,27 @@
 #include <types.h>
 
 /**
- * DevTreeParse() - Find the unit's GENET in the device tree: its registers, interrupt, station address, PHY and GPIO.
- * @unit: the unit; fills compatible, phy_interface, localMacAddress, genetBase, irq0_number, phyaddr and gpioBase.
+ * find_gpio() - Find the registers of the GPIO controller, whose pins carry the MDIO bus.
+ * @unit: the unit; fills gpioBase.
+ * @DeviceTreeBase: devicetree.resource.
+ *
+ * Return: FALSE when the device tree has none.
+ */
+static BOOL find_gpio(struct GenetUnit *unit, APTR DeviceTreeBase)
+{
+	CONST_STRPTR alias = DT_GetAlias(DeviceTreeBase, (CONST_STRPTR) "gpio");
+	APTR key = alias != NULL ? DT_OpenKey(alias) : NULL;
+
+	unit->gpioBase = DT_GetBaseAddressVirtual(DeviceTreeBase, key, 0);
+	DT_CloseKey(key);
+	return unit->gpioBase != NULL;
+}
+
+/**
+ * DevTreeParse() - Find the unit's GENET in the device tree: its registers, interrupt, station address, PHY and GPIO,
+ * and the system timer.
+ * @unit: the unit; fills compatible, phy_interface, localMacAddress, genetBase, irq0_number, phyaddr, gpioBase and
+ * timer, the last also in gu_Perf.
  *
  * Return: GENET_OK, or ENOMEM when devicetree.resource, a key or a property the driver needs is missing.
  */
@@ -33,13 +52,20 @@ u32 DevTreeParse(struct GenetUnit *unit)
 		return ENOMEM;
 	}
 
+	unit->timer = DT_GetSystemTimer(DeviceTreeBase);
+	if (unit->timer == NULL)
+	{
+		Kprintf("[genet] %s: no system timer\n", __func__);
+		return ENOMEM;
+	}
+	unit->gu_Perf.pf_timer = unit->timer;
+
 	char alias[12] = "ethernet0";
 	alias[8] = (char)('0' + unit->unitNumber);
 	CONST_STRPTR ethernet_alias = DT_GetAlias(DeviceTreeBase, (CONST_STRPTR)alias);
-	CONST_STRPTR gpio_alias = DT_GetAlias(DeviceTreeBase, (CONST_STRPTR) "gpio");
-	if (ethernet_alias == NULL || gpio_alias == NULL)
+	if (ethernet_alias == NULL)
 	{
-		Kprintf("[genet] %s: Failed to get aliases from device tree\n", __func__);
+		Kprintf("[genet] %s: no alias %s in the device tree\n", __func__, alias);
 		return ENOMEM;
 	}
 
@@ -117,16 +143,7 @@ u32 DevTreeParse(struct GenetUnit *unit)
 	}
 
 	// We also need GPIO to setup MDIO bus
-	APTR gpio_key = DT_OpenKey(gpio_alias);
-	if (gpio_key == NULL)
-	{
-		Kprintf("[genet] %s: Failed to open key %s\n", __func__, gpio_alias);
-		DT_CloseKey(key);
-		return ENOMEM;
-	}
-	unit->gpioBase = DT_GetBaseAddressVirtual(DeviceTreeBase, gpio_key, 0);
-	DT_CloseKey(gpio_key);
-	if (unit->gpioBase == NULL)
+	if (!find_gpio(unit, DeviceTreeBase))
 	{
 		Kprintf("[genet] %s: Failed to get base address for GPIO\n", __func__);
 		DT_CloseKey(key);
