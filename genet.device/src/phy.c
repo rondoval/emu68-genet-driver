@@ -568,7 +568,7 @@ static s32 phy_reset(struct phy_device *phydev)
 		}
 		if (!(reg & BMCR_RESET))
 			break;
-		delay_ms(phydev->unit->timer, 1);
+		delay_ms(&phydev->unit->clock, 1);
 	} while (timeout--);
 
 	if (reg & BMCR_RESET)

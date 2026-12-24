@@ -41,21 +41,21 @@ void bcmgenet_umac_reset(struct GenetUnit *unit)
 	KprintfT("[genet] %s: Resetting UMAC\n", __func__);
 
 	mmio_set32(BCMGENET_REG(unit, SYS_RBUF_FLUSH_CTRL), BIT(1));
-	delay_us(unit->timer, 10);
+	delay_us(&unit->clock, 10);
 
 	mmio_clear32(BCMGENET_REG(unit, SYS_RBUF_FLUSH_CTRL), BIT(1));
-	delay_us(unit->timer, 10);
+	delay_us(&unit->clock, 10);
 
 	/* Reset UMAC */
 	mmio_write32(0, BCMGENET_REG(unit, SYS_RBUF_FLUSH_CTRL));
-	delay_us(unit->timer, 10);
+	delay_us(&unit->clock, 10);
 
 	/* Hold the MAC in soft reset while its registers are reprogrammed. It
 	 * stays in reset until the link comes up: bcmgenet_mac_config() is what
 	 * releases CMD_SW_RESET and enables TX/RX, so a start with no cable
 	 * leaves the MAC quiescent instead of half-configured. */
 	mmio_write32(CMD_SW_RESET, BCMGENET_REG(unit, UMAC_CMD));
-	delay_us(unit->timer, 2);
+	delay_us(&unit->clock, 2);
 
 	bcmgenet_mib_reset(unit); /* one bring-up, one counter baseline */
 
@@ -190,7 +190,7 @@ u32 bcmgenet_mac_config(struct GenetUnit *unit)
 		 * start with no cable leaves the MAC safely in reset. */
 		reg &= ~(u32)CMD_SW_RESET;
 		mmio_write32(reg, BCMGENET_REG(unit, UMAC_CMD));
-		delay_us(unit->timer, 2);
+		delay_us(&unit->clock, 2);
 		reg |= CMD_TX_EN | CMD_RX_EN;
 	}
 	mmio_write32(reg, BCMGENET_REG(unit, UMAC_CMD));

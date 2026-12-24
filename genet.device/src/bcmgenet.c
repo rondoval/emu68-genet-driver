@@ -279,10 +279,10 @@ u32 bcmgenet_eth_probe(struct GenetUnit *unit)
 	}
 
 	mmio_write32(0, BCMGENET_REG(unit, SYS_RBUF_FLUSH_CTRL));
-	delay_us(unit->timer, 10);
+	delay_us(&unit->clock, 10);
 	/* issue soft reset with (rg)mii loopback to ensure a stable rxclk */
 	mmio_write32(CMD_SW_RESET | CMD_LCL_LOOP_EN, BCMGENET_REG(unit, UMAC_CMD));
-	delay_us(unit->timer, 2);
+	delay_us(&unit->clock, 2);
 
 	ret = bcmgenet_phy_init(unit);
 	if (ret != GENET_OK)
@@ -299,11 +299,11 @@ void bcmgenet_reset_quiesce(struct GenetUnit *unit)
 {
 	/* Disable MAC receive */
 	mmio_clear32(BCMGENET_REG(unit, UMAC_CMD), CMD_RX_EN);
-	delay_ms(unit->timer, 1);
+	delay_ms(&unit->clock, 1);
 	bcmgenet_disable_dma(unit);
 	/* Disable MAC transmit. TX DMA disabled must be done before this */
 	mmio_clear32(BCMGENET_REG(unit, UMAC_CMD), CMD_TX_EN);
-	delay_ms(unit->timer, 1);
+	delay_ms(&unit->clock, 1);
 
 	bcmgenet_intr_disable(unit);
 }

@@ -134,7 +134,7 @@ ULONG bcmgenet_isr0(struct ExecBase *SysBase asm("a6"), struct GenetUnit *unit a
 		signals |= 1UL << unit->rx_signal;
 		unit->internalStats.irq0_rx_count++;
 #ifdef PROFILE
-		u32 now = get_time(unit->timer) | 1; /* 0 means "no stamp" */
+		u32 now = get_time(&unit->clock) | 1; /* 0 means "no stamp" */
 		if (unit->gu_RxIrqLast != 0)
 			PERF_HIST_ADD(&unit->gu_RxIrqGapHist, now - unit->gu_RxIrqLast);
 		unit->gu_RxIrqLast = now;

@@ -36,9 +36,9 @@ static BOOL find_gpio(struct GenetUnit *unit, APTR DeviceTreeBase)
 
 /**
  * DevTreeParse() - Find the unit's GENET in the device tree: its registers, interrupt, station address, PHY and GPIO,
- * and the system timer.
+ * and the clock.
  * @unit: the unit; fills compatible, phy_interface, localMacAddress, genetBase, irq0_number, phyaddr, gpioBase and
- * timer, the last also in gu_Perf.
+ * clock.
  *
  * Return: GENET_OK, or ENOMEM when devicetree.resource, a key or a property the driver needs is missing.
  */
@@ -52,13 +52,11 @@ u32 DevTreeParse(struct GenetUnit *unit)
 		return ENOMEM;
 	}
 
-	unit->timer = DT_GetSystemTimer(DeviceTreeBase);
-	if (unit->timer == NULL)
+	if (!DT_GetClock(DeviceTreeBase, &unit->clock))
 	{
-		Kprintf("[genet] %s: no system timer\n", __func__);
+		Kprintf("[genet] %s: no clock in the device tree\n", __func__);
 		return ENOMEM;
 	}
-	unit->gu_Perf.pf_timer = unit->timer;
 
 	char alias[12] = "ethernet0";
 	alias[8] = (char)('0' + unit->unitNumber);

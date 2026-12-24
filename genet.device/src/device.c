@@ -291,7 +291,7 @@ static void open_device(struct IOStdReq *io, LONG unitNumber, ULONG flags, struc
         base->unit->sysBase = base->sysBase;
         base->unit->device = base;
         base->unit->gu_Perf = (struct perf){
-            NULL /* DevTreeParse() finds the timer */, "genet", genet_perf_names, base->unit->gu_PerfSlots, GP_SLOT_COUNT};
+            &base->unit->clock /* DevTreeParse() fills it */, "genet", genet_perf_names, base->unit->gu_PerfSlots, GP_SLOT_COUNT};
         base->unit->gu_RxPendingHist = (struct perf_hist){
             "genet", "rx_pending", genet_rx_pending_bounds,
             base->unit->gu_RxPendingBuckets, GENET_RX_PENDING_BOUNDS};
