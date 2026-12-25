@@ -134,59 +134,29 @@ static BOOL find_phy(struct GenetUnit *unit, APTR DeviceTreeBase, APTR key)
 }
 
 /**
- * dma_reaches() - Whether GENET reaches a block of RAM through a DMA window.
- * @window: the window.
- * @region: the block.
- *
- * GENET's addresses have 40 bits, but the driver writes the low word of a descriptor's address alone.
- *
- * Return: TRUE when the whole block is in the window, at addresses of 32 bits.
- */
-static BOOL dma_reaches(const struct dt_dma_window *window, const struct dma_mem_region *region)
-{
-	const bus_addr_t last = region->end - 1u + window->offset;
-
-	return region->start >= window->start && region->end <= window->end && (last >> 32) == 0;
-}
-
-/**
- * find_dma_window() - Find which of Emu68's RAM GENET reaches, and at which offset.
+ * find_dma_ram() - Find which of Emu68's RAM GENET reaches, and at which offset.
  * @unit: the unit; fills dmaOffset and keeps in dma_ctx only the blocks GENET reaches, so that dmaPool and
  * dma_addr_reachable() know of no others.
  * @DeviceTreeBase: devicetree.resource.
  * @key: the GENET's node.
  *
- * One offset holds for all: the window is that of the first block, Exec's order, that GENET reaches at all.
+ * GENET's addresses have 40 bits, but the driver writes the low word of a descriptor's address alone: DMA_BUS_32BIT.
  *
  * Return: FALSE when GENET reaches none.
  */
-static BOOL find_dma_window(struct GenetUnit *unit, APTR DeviceTreeBase, APTR key)
+static BOOL find_dma_ram(struct GenetUnit *unit, APTR DeviceTreeBase, APTR key)
 {
-	struct dma_mem_ctx *ram = &unit->dma_ctx;
 	struct dt_dma_window window;
-	u32 first = 0;
 
-	while (first < ram->count &&
-		   !(DT_GetDmaWindow(DeviceTreeBase, key, ram->regions[first].start,
-							 ram->regions[first].end - ram->regions[first].start, &window) &&
-			 dma_reaches(&window, &ram->regions[first])))
-		first++;
-	if (first == ram->count)
+	if (!dma_mem_find_window(&unit->dma_ctx, DeviceTreeBase, key, DMA_BUS_32BIT, &window) ||
+		!dma_mem_limit(&unit->dma_ctx, &window, DMA_BUS_32BIT))
 	{
 		Kprintf("[genet] %s: GENET reaches none of the RAM\n", __func__);
 		return FALSE;
 	}
-
-	u32 kept = 0;
-	for (u32 i = first; i < ram->count; i++)
-	{
-		if (dma_reaches(&window, &ram->regions[i]))
-			ram->regions[kept++] = ram->regions[i];
-	}
-	ram->count = kept;
 	unit->dmaOffset = (u32)window.offset;
 	Kprintf("[genet] %s: DMA reaches %08lx..%08lx, offset %08lx, %lu RAM block(s)\n", __func__, (ULONG)window.start,
-			(ULONG)window.end, (ULONG)unit->dmaOffset, (ULONG)kept);
+			(ULONG)window.end, (ULONG)unit->dmaOffset, (ULONG)unit->dma_ctx.count);
 	return TRUE;
 }
 
@@ -247,7 +217,7 @@ u32 DevTreeParse(struct GenetUnit *unit)
 	const BOOL found = find_mac_address(unit, DeviceTreeBase, key) &&
 					   find_registers_and_irq(unit, DeviceTreeBase, key) &&
 					   find_phy(unit, DeviceTreeBase, key) &&
-					   find_dma_window(unit, DeviceTreeBase, key) &&
+					   find_dma_ram(unit, DeviceTreeBase, key) &&
 					   find_gpio(unit, DeviceTreeBase);
 	DT_CloseKey(key);
 	return found ? GENET_OK : ENODEV;
