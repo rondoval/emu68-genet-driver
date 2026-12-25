@@ -167,8 +167,8 @@ static BOOL find_dma_window(struct GenetUnit *unit, APTR DeviceTreeBase, APTR ke
 	u32 first = 0;
 
 	while (first < ram->count &&
-		   !(DT_GetDmaWindow64(DeviceTreeBase, key, ram->regions[first].start,
-							   ram->regions[first].end - ram->regions[first].start, &window) &&
+		   !(DT_GetDmaWindow(DeviceTreeBase, key, ram->regions[first].start,
+							 ram->regions[first].end - ram->regions[first].start, &window) &&
 			 dma_reaches(&window, &ram->regions[first])))
 		first++;
 	if (first == ram->count)

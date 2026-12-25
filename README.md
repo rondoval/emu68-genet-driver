@@ -46,11 +46,11 @@ closes it. Monitoring tools (`genet-stats`, `netdev-stats`) work beside either.
 
 - AmigaOS 3.0 or newer (Kickstart V39 or newer).
 - PiStorm32-lite with a Raspberry Pi 4B or CM4.
-- Emu68 1.1 alpha.1 or newer. The driver from the stack's standard archive runs on any
+- Emu68 1.1.0-beta.1 or newer. The driver from the stack's standard archive runs on any
   of them; the one from the `-rangeops` archive, faster, needs an Emu68 with the dcache
   extensions (newer than 1.1.0-beta.1, or a custom build) and refuses to load without
   them.
-- `gic400.library` at runtime: interrupt delivery depends on it.
+- `gic400.library` at runtime: interrupt delivery depends on it. Emu68 carries it.
 - A network stack: lwip-amiga, or any SANA-II stack. lwip-amiga 1.9 (`bsdsocket.library`
   4.109) or newer uses the netdev interface by itself. 1.4 to 1.8 take the SANA-II
   interface, which works but is slower, unless the interface file says `TYPE=NETDEV`;
