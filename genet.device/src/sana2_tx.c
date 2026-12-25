@@ -203,7 +203,7 @@ static enum TxPut tx_ring_put(struct GenetUnit *unit, struct IOSana2Req *io)
     u32 len_stat = (((u32)GENET_STATUS64_LEN + wire_len) << DMA_BUFLENGTH_SHIFT) |
                    (GENET_QTAG_MASK << DMA_TX_QTAG_SHIFT) |
                    DMA_TX_APPEND_CRC | DMA_SOP | DMA_EOP;
-    dmadesc_set(tx_desc(unit, ring), (dma_addr_t)(slot + S2_TX_PAD), len_stat);
+    dmadesc_set(unit, tx_desc(unit, ring), slot + S2_TX_PAD, len_stat);
     tx_advance_prod(ring);
     unit->internalStats.tx_packets++;
     unit->internalStats.tx_bytes += wire_len;

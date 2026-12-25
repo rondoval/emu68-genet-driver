@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * one-interrupt.dts - no board: the CM4 with a GENET that names one interrupt, not two.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	scb {
+		ethernet@7d580000 {
+			interrupts = <0x00 0x9d 0x04>;
+		};
+	};
+};

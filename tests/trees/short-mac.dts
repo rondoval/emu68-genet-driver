@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * short-mac.dts - no board: the CM4 with a station address one byte short.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	scb {
+		ethernet@7d580000 {
+			local-mac-address = [02 00 00 00 00];
+		};
+	};
+};

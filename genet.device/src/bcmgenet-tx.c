@@ -430,7 +430,7 @@ LONG bcmgenet_netdev_tx_submit(struct GenetUnit *unit, const struct NetDevTxDesc
 					   DMA_TX_APPEND_CRC | DMA_SOP;
 		if (d->ntd_Flags & NDTF_L4CSUM)
 			sop_stat |= DMA_TX_DO_CSUM;
-		dmadesc_set(tx_desc(unit, ring), (dma_addr_t)tsb, sop_stat);
+		dmadesc_set(unit, tx_desc(unit, ring), tsb, sop_stat);
 		tx_advance_prod(ring);
 
 		u16 bytes = 0;
@@ -444,7 +444,7 @@ LONG bcmgenet_netdev_tx_submit(struct GenetUnit *unit, const struct NetDevTxDesc
 			if (s == need - 1)
 				len_stat |= DMA_EOP;
 
-			dmadesc_set(tx_desc(unit, ring), (dma_addr_t)sg->nsg_Data, len_stat);
+			dmadesc_set(unit, tx_desc(unit, ring), sg->nsg_Data, len_stat);
 			tx_advance_prod(ring);
 			bytes = (u16)(bytes + sg->nsg_Len);
 		}

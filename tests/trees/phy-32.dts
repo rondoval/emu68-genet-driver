@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * phy-32.dts - no board: the CM4 with a PHY at 32, one past the last address of an MDIO bus.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	scb {
+		ethernet@7d580000 {
+			mdio@e14 {
+				ethernet-phy@0 {
+					reg = <32>;
+				};
+			};
+		};
+	};
+};

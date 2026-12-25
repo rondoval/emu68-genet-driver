@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * gpio-reserved.dts - no board: the CM4 with a GPIO controller that Emu68 keeps for itself.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	soc {
+		gpio@7e200000 {
+			status = "reserved";
+		};
+	};
+};

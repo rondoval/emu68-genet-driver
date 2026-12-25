@@ -112,6 +112,20 @@ enum GenetProfSlot
 	((GENET_LINK_POLL_MS + GENET_PERIODIC_TASK_MS - 1u) / GENET_PERIODIC_TASK_MS)
 
 /*
+ * The pins of the SoC's GPIO block that a Pi 4 and CM4 wire to the Ethernet PHY.
+ *
+ * The two management pins are in the range Emu68 keeps (0 to 29). It rewrites their
+ * function, GENET's, with every change of the PiStorm bus's direction, so the driver
+ * leaves the function alone and sets only their pulls, which Emu68 does not touch.
+ * The data pins are the driver's to set up, unless the tree marks one as taken.
+ */
+#define PIN_RGMII_MDIO 28u
+#define PIN_RGMII_MDC 29u
+#define PIN_RGMII_DATA_FIRST 46u /* RXCLK; this one and RXCTL are pulled up, the others down */
+#define PIN_RGMII_RXCTL 47u
+#define PIN_RGMII_DATA_LAST 57u  /* TXD3 */
+
+/*
  * Interrupt-moderation seed values, replaced at runtime by
  * NETDEV_CMD_SET_COALESCE (which `netdev-stats RXUSECS/RXFRAMES/TXFRAMES`
  * reaches by hand). The frame thresholds must stay within the hardware's
@@ -189,7 +203,7 @@ struct bcmgenet_rx_ring
 struct enet_cb
 {
 	APTR descriptor_address;
-	dma_addr_t data_buffer; /* DMA address fed to hardware */
+	APTR data_buffer; /* the slot's pool buffer, its 68k address */
 };
 
 /*
@@ -270,6 +284,7 @@ struct GenetUnit
 	const struct NetDevStackOps *ndStackOps;
 	volatile BOOL ndStarted; /* delivery gate: set/cleared by unit task */
 	UnitState state;
+	u32 dmaOffset; /* what genet_bus_addr() adds to a 68k address, modulo 2^32 */
 
 	/* --- datapath: RX drain (unit task only) -------------------------- */
 	struct bcmgenet_rx_ring rx_ring;
@@ -335,7 +350,7 @@ struct GenetUnit
 	/* Scanned per TX segment by tx_desc_ok() -> dma_addr_reachable(), so it
 	 * sits with the TX path rather than with the pools it also describes.
 	 * Only `count` and the first region or two are ever read on a Pi. */
-	struct dma_mem_ctx dma_ctx; /* Emu68 (DMA-reachable) RAM regions; backs dmaPool */
+	struct dma_mem_ctx dma_ctx; /* the Emu68 RAM GENET reaches, all of it at dmaOffset; backs dmaPool */
 
 	/* --- counters, bumped per frame ----------------------------------- */
 	struct internal_stats internalStats;
@@ -388,7 +403,6 @@ struct GenetUnit
 	struct Device *timerBase; /* the unit task's timer.device, for GetSysTime() */
 
 	/* Device tree */
-	CONST_STRPTR compatible;
 	const u8 *localMacAddress;
 	struct tGpioRegs *gpioBase;
 	struct clock clock; /* timing.h: what every wait and time stamp reads */
@@ -450,6 +464,18 @@ struct GenetUnit
 	u32 gu_RxIrqLast;
 	u32 gu_RxIrqPending;
 };
+
+/**
+ * genet_bus_addr() - Give the address GENET's DMA uses for a buffer.
+ * @unit: the unit.
+ * @buffer: the buffer, in the RAM GENET reaches: from dmaPool, or passed by dma_addr_reachable().
+ *
+ * Return: the address, for a descriptor.
+ */
+static inline u32 genet_bus_addr(const struct GenetUnit *unit, const void *buffer)
+{
+	return (u32)buffer + unit->dmaOffset;
+}
 
 struct GenetDevice
 {

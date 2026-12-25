@@ -21,9 +21,9 @@
  * nothing reads a BD back, and the one emu68_barrier() before the doorbell
  * (bcmgenet_netdev_tx_kick) orders every BD of the burst - together with the
  * DMAF_NoSync cache cleans - ahead of it. */
-static inline void dmadesc_set(APTR descriptor_address, dma_addr_t addr, u32 val)
+static inline void dmadesc_set(const struct GenetUnit *unit, APTR descriptor_address, const void *buffer, u32 val)
 {
-	mmio_write32_relaxed((u32)addr, descriptor_address + DMA_DESC_ADDRESS_LO);
+	mmio_write32_relaxed(genet_bus_addr(unit, buffer), descriptor_address + DMA_DESC_ADDRESS_LO);
 	mmio_write32_relaxed(val, descriptor_address + DMA_DESC_LENGTH_STATUS);
 }
 

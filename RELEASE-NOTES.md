@@ -1,3 +1,18 @@
+# Release notes - genet.device 5.2
+
+Changes since v5.1.
+
+- **Ready for coming Emu68 versions,** which describe the Pi's memory and pins to the drivers in
+  a new way. On today's Emu68 nothing changes.
+
+---
+
+## Build & tooling
+
+- Needs emu68-common 3.0 or newer.
+
+---
+
 # Release notes - genet.device 5.1
 
 Changes since v4.4 and v3.17.

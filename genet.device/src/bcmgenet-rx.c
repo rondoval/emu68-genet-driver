@@ -252,7 +252,7 @@ static inline __attribute__((always_inline)) s32 bcmgenet_rx_drain(struct GenetU
 			}
 		}
 
-		u8 *addr = (u8 *)rx_cb->data_buffer;
+		u8 *addr = rx_cb->data_buffer;
 		cache_post_dma(addr, length, DMAF_NoSync);
 		scan[k].ls = ls;
 		scan[k].addr = addr;
@@ -260,8 +260,8 @@ static inline __attribute__((always_inline)) s32 bcmgenet_rx_drain(struct GenetU
 		if (mode == GENET_RX_NETDEV)
 		{
 			/* the buffer leaves the ring: swap the slot */
-			rx_cb->data_buffer = (dma_addr_t)fresh;
-			mmio_write32_relaxed((u32)(dma_addr_t)fresh, desc_base + DMA_DESC_ADDRESS_LO);
+			rx_cb->data_buffer = fresh;
+			mmio_write32_relaxed(genet_bus_addr(unit, fresh), desc_base + DMA_DESC_ADDRESS_LO);
 		}
 	}
 	emu68_barrier(); /* the one dsb: every invalidate above is complete, buffer bytes may be read from here on */
@@ -365,10 +365,10 @@ static u32 bcmgenet_init_rx_ring(struct GenetUnit *unit)
 	 * which must cover the whole ring. */
 	for (u32 i = 0; i < RX_DESCS; i++)
 	{
-		dma_addr_t buffer = (dma_addr_t)bcmgenet_rx_pool_pop(unit);
+		APTR buffer = bcmgenet_rx_pool_pop(unit);
 		APTR descriptor_address = desc_base + i * DMA_DESC_SIZE;
 
-		if (buffer == 0)
+		if (buffer == NULL)
 		{
 			Kprintf("[genet] %s: RX pool underrun at slot %lu\n", __func__, i);
 			return ENOMEM;
@@ -377,7 +377,7 @@ static u32 bcmgenet_init_rx_ring(struct GenetUnit *unit)
 		ring->rx_control_block[i].descriptor_address = descriptor_address;
 		ring->rx_control_block[i].data_buffer = buffer;
 
-		mmio_write32((dma_addr_t)buffer, descriptor_address + DMA_DESC_ADDRESS_LO);
+		mmio_write32(genet_bus_addr(unit, buffer), descriptor_address + DMA_DESC_ADDRESS_LO);
 		mmio_write32(len_stat, descriptor_address + DMA_DESC_LENGTH_STATUS);
 	}
 

@@ -20,14 +20,17 @@
 #include <runtime_config.h>
 
 /**
- * SetupMDIO() - Route the MDIO bus's pins to GENET.
+ * SetupMDIO() - Set the pulls of the MDIO bus's pins.
  * @unit: the unit.
+ *
+ * Their function is Emu68's to set, and is GENET's (device.h).
  */
 static void SetupMDIO(struct GenetUnit *unit)
 {
 	KprintfT("[genet] %s: Setting up MDIO bus\n", __func__);
-	gpioSetAlternate(unit->gpioBase, PIN_RGMII_MDIO, GPIO_AF_5);
-	gpioSetAlternate(unit->gpioBase, PIN_RGMII_MDC, GPIO_AF_5);
+	/* Emu68 does these two; a second writer of the register would race with it: */
+	// gpioSetAlternate(unit->gpioBase, PIN_RGMII_MDIO, GPIO_AF_5);
+	// gpioSetAlternate(unit->gpioBase, PIN_RGMII_MDC, GPIO_AF_5);
 	gpioSetPull(unit->gpioBase, PIN_RGMII_MDIO, GPIO_PULL_UP);
 	gpioSetPull(unit->gpioBase, PIN_RGMII_MDC, GPIO_PULL_DOWN);
 }
@@ -39,13 +42,13 @@ static void SetupMDIO(struct GenetUnit *unit)
 static void SetupRGMII(struct GenetUnit *unit)
 {
 	KprintfT("[genet] %s: Setting up RGMII bus\n", __func__);
-	for (u8 i = 46; i < 58; i++)
+	for (u8 i = PIN_RGMII_DATA_FIRST; i <= PIN_RGMII_DATA_LAST; i++)
 	{
 		gpioSetAlternate(unit->gpioBase, i, GPIO_AF_INPUT);
 	}
-	gpioSetPull(unit->gpioBase, 46, GPIO_PULL_UP);
-	gpioSetPull(unit->gpioBase, 47, GPIO_PULL_UP);
-	for (u8 i = 48; i < 58; i++)
+	gpioSetPull(unit->gpioBase, PIN_RGMII_DATA_FIRST, GPIO_PULL_UP);
+	gpioSetPull(unit->gpioBase, PIN_RGMII_RXCTL, GPIO_PULL_UP);
+	for (u8 i = PIN_RGMII_RXCTL + 1; i <= PIN_RGMII_DATA_LAST; i++)
 	{
 		gpioSetPull(unit->gpioBase, i, GPIO_PULL_DOWN);
 	}
@@ -86,8 +89,9 @@ u32 UnitOpen(struct GenetUnit *unit, u32 unitNumber, u32 flags)
 
 	/* DMA buffers (rings, rx buffer, tx staging) must live in Emu68 (Pi-DRAM) RAM the
 	 * GENET DMA engine can reach, so the DMA pool is region-restricted; with no device
-	 * tree there is no reachable region and we refuse to open.  CPU-only metadata uses a
-	 * separate ordinary Exec pool. */
+	 * tree there is no reachable region and we refuse to open.  The pool takes no memory
+	 * before its first allocation, by when DevTreeParse() has cut the regions to those
+	 * GENET reaches.  CPU-only metadata uses a separate ordinary Exec pool. */
 	dma_mem_init(&unit->dma_ctx, SysBase);
 	unit->dmaPool = dma_pool_create(&unit->dma_ctx);
 	unit->metaPool = CreatePool(MEMF_FAST | MEMF_PUBLIC, 16384, 8192);

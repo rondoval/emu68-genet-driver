@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * phy-nowhere.dts - no board: the CM4 with a PHY that has no address.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	scb {
+		ethernet@7d580000 {
+			mdio@e14 {
+				ethernet-phy@0 {
+					/delete-property/ reg;
+				};
+			};
+		};
+	};
+};

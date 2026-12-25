@@ -60,6 +60,12 @@ def test_a_port_that_is_no_pi_4_genet_or_not_ours_is_refused(parse, tree):
     assert parse(tree)["found"] == "no"
 
 
+@pytest.mark.parametrize("tree", ["gpio-reserved", "gpio-other", "short-mac", "one-interrupt", "phy-32", "phy-nowhere"])
+def test_a_genet_without_all_the_driver_needs_is_refused(parse, tree):
+    """A GPIO controller that is not ours or not a Pi 4's; a station address, an interrupt or a PHY address amiss."""
+    assert parse(tree)["found"] == "no"
+
+
 def test_any_entry_of_compatible_counts(parse):
     assert parse("second-name")["found"] == "yes"
 
@@ -88,8 +94,9 @@ def test_without_ram_that_genet_reaches_the_open_fails(parse, tree):
 
 
 def test_a_block_partly_out_of_reach_is_left_out(parse):
-    """The pool takes memory from anywhere in a block."""
-    assert blocks(parse("first-block", (0x3F000000, 0x41000000), LOW)) == [LOW]
+    """The pool takes memory from anywhere in a block. In either order: the first block reached gives the window."""
+    partly = (0x3F000000, 0x41000000)
+    assert blocks(parse("first-block", partly, LOW)) == blocks(parse("first-block", LOW, partly)) == [LOW]
 
 
 def test_the_station_address_is_the_tree_s(parse):
