@@ -60,10 +60,16 @@ def test_a_port_that_is_no_pi_4_genet_or_not_ours_is_refused(parse, tree):
     assert parse(tree)["found"] == "no"
 
 
-@pytest.mark.parametrize("tree", ["gpio-reserved", "gpio-other", "short-mac", "one-interrupt", "phy-32", "phy-nowhere"])
+@pytest.mark.parametrize("tree", ["gpio-reserved", "gpio-other", "short-mac", "no-interrupt", "phy-32", "phy-nowhere"])
 def test_a_genet_without_all_the_driver_needs_is_refused(parse, tree):
     """A GPIO controller that is not ours or not a Pi 4's; a station address, an interrupt or a PHY address amiss."""
     assert parse(tree)["found"] == "no"
+
+
+def test_the_interrupt_the_driver_uses_is_enough(parse):
+    """A GENET has a second one, for rings the driver does not use."""
+    step = parse("one-interrupt")
+    assert (step["found"], step["irq"]) == ("yes", "189")
 
 
 def test_any_entry_of_compatible_counts(parse):

@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * no-interrupt.dts - no board: the CM4 with a GENET that names no interrupt.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	scb {
+		ethernet@7d580000 {
+			/delete-property/ interrupts;
+		};
+	};
+};

@@ -73,14 +73,14 @@ static BOOL find_mac_address(struct GenetUnit *unit, APTR DeviceTreeBase, APTR k
 }
 
 /**
- * find_registers() - Find GENET's registers and its interrupt.
+ * find_registers_and_irq() - Find GENET's registers and its interrupt.
  * @unit: the unit; fills genetBase and irq0_number.
  * @DeviceTreeBase: devicetree.resource.
  * @key: the GENET's node.
  *
  * Return: FALSE when the node lacks one of them.
  */
-static BOOL find_registers(struct GenetUnit *unit, APTR DeviceTreeBase, APTR key)
+static BOOL find_registers_and_irq(struct GenetUnit *unit, APTR DeviceTreeBase, APTR key)
 {
 	unit->genetBase = DT_GetBaseAddressVirtual(DeviceTreeBase, key, 0);
 	if (unit->genetBase == NULL)
@@ -90,12 +90,10 @@ static BOOL find_registers(struct GenetUnit *unit, APTR DeviceTreeBase, APTR key
 	}
 	KprintfT("[genet] %s: register base: %08lx\n", __func__, unit->genetBase);
 
-	/* Only IRQ0 is used; IRQ1 is read to confirm that the node names both, as a GENET's does. */
-	s32 irq0 = DT_GetInterrupt(DeviceTreeBase, key, 0);
-	s32 irq1 = DT_GetInterrupt(DeviceTreeBase, key, 1);
-	if (irq0 < 0 || irq1 < 0)
+	const s32 irq0 = DT_GetInterrupt(DeviceTreeBase, key, 0); /* the driver does not use the second one, IRQ1 */
+	if (irq0 < 0)
 	{
-		Kprintf("[genet] %s: Failed to get interrupt numbers\n", __func__);
+		Kprintf("[genet] %s: Failed to get the interrupt number\n", __func__);
 		return FALSE;
 	}
 	unit->irq0_number = (u32)irq0;
@@ -247,7 +245,7 @@ u32 DevTreeParse(struct GenetUnit *unit)
 		return ENODEV;
 
 	const BOOL found = find_mac_address(unit, DeviceTreeBase, key) &&
-					   find_registers(unit, DeviceTreeBase, key) &&
+					   find_registers_and_irq(unit, DeviceTreeBase, key) &&
 					   find_phy(unit, DeviceTreeBase, key) &&
 					   find_dma_window(unit, DeviceTreeBase, key) &&
 					   find_gpio(unit, DeviceTreeBase);

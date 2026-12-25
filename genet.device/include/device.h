@@ -363,9 +363,7 @@ struct GenetUnit
 	 * datapath block.
 	 *
 	 * IRQ0 carries every source this driver uses. IRQ1 is per-priority-queue
-	 * RX/TX only, and the driver runs one ring each way, so it never fires —
-	 * devtree_parse.c still requires the device tree to name it, as a check
-	 * that it found a GENET node rather than something else. */
+	 * RX/TX only, and the driver runs one ring each way, so it never fires. */
 	BYTE rx_signal;				  /* RX DMA done */
 	BYTE tx_signal;				  /* TX DMA done, and the submit-path kick */
 	BYTE link_signal;			  /* link/PHY-detect */
