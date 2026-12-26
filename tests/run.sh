@@ -32,6 +32,9 @@ if [ ! -f "$harness/emu68test/plugin.py" ]; then
     echo "run.sh: no test harness in $harness: build the stack (scripts/docker-build.sh --target emu68-common)" >&2
     exit 10
 fi
+if [ -f "$here/../../emu68-common/testing/check-installed.sh" ]; then      # not in a checkout of its own
+    sh "$here/../../emu68-common/testing/check-installed.sh" "$harness" || exit 10
+fi
 venv="$here/.venv"
 if [ ! -x "$venv/bin/python" ]; then
     python3 -m venv "$venv"
