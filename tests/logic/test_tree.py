@@ -18,7 +18,7 @@ BOARDS = ("cm4", "cm4-guest", "pi3", "pi3-guest", "pi5", "pi5-guest")
 
 # Emu68's RAM on the CM4 as dma_mem_init() finds it, in Exec's order: each block of /memory less its MemHeader
 LOW = (0x01000020, 0x31A00000)
-HIGH = (0x40000020, 0x79800000)
+HIGH = (0x40000020, 0x78800000)
 UNTOUCHED = 0xFFFFFFFF      # a GPIO register as LogicTree fills it
 
 
@@ -44,7 +44,7 @@ def blocks(step: dict[str, str]) -> list[tuple[int, int]]:
     return [(int(block["start"], 16), int(block["end"], 16)) for block in grouped(step, "ram")]
 
 
-@pytest.mark.parametrize("tree, registers", [("cm4", 0xF7580000), ("cm4-guest", 0xF4D80000)])
+@pytest.mark.parametrize("tree, registers", [("cm4", 0xF7580000), ("cm4-guest", 0xFD580000)])
 def test_the_cm4_s_genet_is_found_on_either_form_of_the_tree(parse, tree, registers):
     """An old Emu68 marks no pin, and its dma-ranges are the firmware's; the answers are the same."""
     step = parse(tree)
