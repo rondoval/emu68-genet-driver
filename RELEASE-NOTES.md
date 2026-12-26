@@ -10,6 +10,9 @@ Changes since v5.1.
 ## Build & tooling
 
 - Needs emu68-common 3.0 or newer.
+- The driver takes its interrupt from `interrupt.library` on an Emu68 that carries it, and from
+  `gic400.library` on every other, as before. Building it needs the headers of
+  emu68-interrupt-library.
 
 ---
 

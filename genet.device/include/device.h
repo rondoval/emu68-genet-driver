@@ -21,7 +21,9 @@
 #include <errors.h>
 #include <types.h>
 #include <bcm_gpio.h>
+#include <devtree.h>
 #include <dma_mem.h>
+#include <intline.h>
 #include <reset_guard.h>
 #include <timing.h>
 
@@ -367,8 +369,9 @@ struct GenetUnit
 	BYTE rx_signal;				  /* RX DMA done */
 	BYTE tx_signal;				  /* TX DMA done, and the submit-path kick */
 	BYTE link_signal;			  /* link/PHY-detect */
-	BOOL irq0_installed;		  /* irq0_isr is on the GIC's server list */
-	u32 irq0_number;
+	BOOL irq0_installed;		  /* irq0_isr is on irq0_line */
+	struct dt_interrupt irq0_interrupt; /* IRQ0 as the device tree names it: DevTreeParse() */
+	struct int_line irq0_line;	  /* its line at the device's interrupt library, once the unit has started */
 	struct Interrupt irq0_isr;
 	struct phy_device *phydev;
 	/* The link as last published (bcmgenet_link_publish), whoever holds the
@@ -482,7 +485,7 @@ struct GenetDevice
 	struct ExecBase *sysBase; /* cached: $4 is an Amiga-bus read on PiStorm */
 	struct GenetRuntimeConfig runtimeConfig;
 	struct Library *utilityBase;
-	struct Library *gic400Base;
+	struct int_service interrupts; /* intline.h: interrupt.library, or gic400.library where there is none */
 	struct reset_guard resetGuard; /* pre-reset DMA quiesce hooks */
 	struct SignalSemaphore openLock; /* held through each open and close, whose waits break Exec's Forbid(); expunge only tries it */
 

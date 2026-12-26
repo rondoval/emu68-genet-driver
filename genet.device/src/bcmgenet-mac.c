@@ -6,14 +6,10 @@
 
 #ifdef __INTELLISENSE__
 #include <clib/exec_protos.h>
-#include <clib/gic400_protos.h>
 #else
 #define __NOLIBBASE__
 #define EXEC_BASE_NAME SysBase /* a local in every function: see GenetUnit.sysBase */
 #include <proto/exec.h>
-
-#define GIC400_BASE_NAME unit->device->gic400Base
-#include <proto/gic400.h>
 #endif
 
 #include <exec/types.h>

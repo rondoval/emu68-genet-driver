@@ -95,6 +95,7 @@ static void print_ram(const struct GenetUnit *unit, const char *prefix)
 static BOOL step_parse(void *context, const char *prefix, const char *operands)
 {
     struct GenetUnit *unit = context;
+    struct ExecBase *SysBase = unit->sysBase;
     char key[LOGIC_KEY_TEXT];
 
     if (operands != NULL || !served)
@@ -113,7 +114,9 @@ static BOOL step_parse(void *context, const char *prefix, const char *operands)
     kv_hex(key, unit->dmaOffset);
     logic_key(key, prefix, ".mac");
     logic_print_address(key, unit->localMacAddress);
-    logic_print_number(prefix, ".irq", unit->irq0_number);
+    /* The number at the GIC, which is what gic400.library takes */
+    logic_key(key, prefix, ".irq");
+    kv_num(key, DT_GetGicNumber(OpenResource((CONST_STRPTR) "devicetree.resource"), &unit->irq0_interrupt));
     logic_print_number(prefix, ".phy", unit->phyaddr);
     logic_print_text(prefix, ".mode", phy_string_for_interface(unit->phy_interface));
     print_ram(unit, prefix);

@@ -147,11 +147,7 @@ static const APTR funcTable[] = {
 static void genet_close_libraries(struct GenetDevice *base)
 {
     struct ExecBase *SysBase = base->sysBase;
-    if (base->gic400Base != NULL)
-    {
-        CloseLibrary(base->gic400Base);
-        base->gic400Base = NULL;
-    }
+    int_service_close(SysBase, &base->interrupts);
 
     if (base->utilityBase != NULL)
     {
@@ -161,7 +157,8 @@ static void genet_close_libraries(struct GenetDevice *base)
 }
 
 /**
- * genet_open_libraries() - Open utility.library and gic400.library, unless both are open already.
+ * genet_open_libraries() - Open utility.library and the library that serves interrupts (intline.h), unless both
+ * are open already.
  * @base: the device.
  *
  * Return: 0, or -1 when one would not open.
@@ -169,7 +166,7 @@ static void genet_close_libraries(struct GenetDevice *base)
 static s32 genet_open_libraries(struct GenetDevice *base)
 {
     struct ExecBase *SysBase = base->sysBase;
-    if (base->utilityBase != NULL && base->gic400Base != NULL)
+    if (base->utilityBase != NULL && (base->interrupts.interruptBase != NULL || base->interrupts.gic400Base != NULL))
         return 0;
 
     genet_close_libraries(base);
@@ -181,10 +178,9 @@ static s32 genet_open_libraries(struct GenetDevice *base)
         return -1;
     }
 
-    base->gic400Base = OpenLibrary((CONST_STRPTR) "gic400.library", 0);
-    if (base->gic400Base == NULL)
+    if (!int_service_open(SysBase, &base->interrupts))
     {
-        Kprintf("[genet] %s: Failed to open gic400.library\n", __func__);
+        Kprintf("[genet] %s: no %s and no %s\n", __func__, INTERRUPTNAME, INT_GIC400_NAME);
         genet_close_libraries(base);
         return -1;
     }
@@ -234,7 +230,7 @@ APTR initFunction(struct GenetDevice *base asm("d0"), ULONG segList asm("a0"), s
     base->device.dd_Library.lib_Revision = DEVICE_REVISION;
     base->unit = NULL;
     base->utilityBase = NULL;
-    base->gic400Base = NULL;
+    base->interrupts = (struct int_service){0};
 
     InitSemaphore(&base->openLock);
     if (!reset_guard_install(&base->resetGuard, SysBase, genet_reset_prepare, base,

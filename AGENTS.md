@@ -5,7 +5,8 @@ Raspberry Pi 4 / CM4, behind PiStorm32 + Emu68.
 
 ## Build
 
-Required packages: `devicetree.resource`, `emu68-common`, `emu68-gic400-library`, and
+Required packages: `devicetree.resource`, `emu68-common`, `emu68-gic400-library`,
+`emu68-interrupt-library` (its headers), and
 `Netdev` (the netdev ABI header, exported by lwip-amiga).
 
 Build through the superbuild's container wrapper from the stack root — never host `cmake`:
@@ -37,7 +38,7 @@ Build through the superbuild's container wrapper from the stack root — never h
 - GPIO: Emu68 owns the function of pins 28 and 29 (MDIO, MDC) and rewrites it with every change of the PiStorm bus's direction, so the driver sets only their pulls. It refuses to open when the tree marks one of the data pins, 46 to 57, as taken.
 - `bcmgenet-mib.c` is the counter surface behind `NETDEV_CMD_GET_COUNTERS`: the whole UniMAC MIB block plus every driver counter and ring gauge, read on demand. Its hardware table mirrors upstream `bcmgenet_gstrings_stats[]`, names included — keep the two diffable. Nothing sweeps these counters periodically (do not reintroduce that); the list is deliberately complete, so figures that `NETDEV_CMD_GET_STATS` also reports appear here too and the two are not de-duplicated; `NetDevStats` is the portable core only, so a new figure naming genet's own machinery belongs here, not there.
 - Keep hardware-facing code in `genet.device/` separate from user-configurable defaults in `runtime-config/`.
-- `gic400.library` is a hard runtime dependency for interrupt handling.
+- The interrupt goes through emu68-common's `intline.h`: `interrupt.library` 2 where Emu68 carries it, `gic400.library` otherwise. One of the two is a hard runtime dependency. `DevTreeParse()` keeps the interrupt as the tree names it (`irq0_interrupt`); `bcmgenet_gmac_eth_start()` finds its line and adds the server.
 - A reset guard quiesces GENET DMA before the Amiga resets (Ctrl-Amiga-Amiga and `ColdReboot()` / `C:Reboot`); be careful with interrupt-enable, teardown, and reset-guard changes.
 - Branch topology: `main` is the 3.x SANA-II-only line; `netdev_release` is the current line
   (4.x netdev, then 5.x with both interfaces) and the branch the driver stack tracks. There is

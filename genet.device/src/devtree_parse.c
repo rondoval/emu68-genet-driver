@@ -74,7 +74,7 @@ static BOOL find_mac_address(struct GenetUnit *unit, APTR DeviceTreeBase, APTR k
 
 /**
  * find_registers_and_irq() - Find GENET's registers and its interrupt.
- * @unit: the unit; fills genetBase and irq0_number.
+ * @unit: the unit; fills genetBase and irq0_interrupt.
  * @DeviceTreeBase: devicetree.resource.
  * @key: the GENET's node.
  *
@@ -90,13 +90,12 @@ static BOOL find_registers_and_irq(struct GenetUnit *unit, APTR DeviceTreeBase, 
 	}
 	KprintfT("[genet] %s: register base: %08lx\n", __func__, unit->genetBase);
 
-	const s32 irq0 = DT_GetInterrupt(DeviceTreeBase, key, 0); /* the driver does not use the second one, IRQ1 */
-	if (irq0 < 0)
+	/* The driver does not use the second one, IRQ1 */
+	if (!DT_ResolveInterrupt(DeviceTreeBase, key, 0, &unit->irq0_interrupt))
 	{
-		Kprintf("[genet] %s: Failed to get the interrupt number\n", __func__);
+		Kprintf("[genet] %s: the node has no interrupt\n", __func__);
 		return FALSE;
 	}
-	unit->irq0_number = (u32)irq0;
 	return TRUE;
 }
 
@@ -189,7 +188,7 @@ static BOOL find_gpio(struct GenetUnit *unit, APTR DeviceTreeBase)
 /**
  * DevTreeParse() - Find the unit's GENET in the device tree: its registers, interrupt, station address, PHY and
  * GPIO, the RAM it reaches by DMA, and the clock.
- * @unit: the unit, with the RAM dma_mem_init() found in dma_ctx; fills localMacAddress, genetBase, irq0_number,
+ * @unit: the unit, with the RAM dma_mem_init() found in dma_ctx; fills localMacAddress, genetBase, irq0_interrupt,
  * phy_interface, phyaddr, gpioBase, dmaOffset and clock, and cuts dma_ctx to what GENET reaches.
  *
  * Return: GENET_OK, or ENODEV when devicetree.resource, the node or something the driver needs of it is missing.

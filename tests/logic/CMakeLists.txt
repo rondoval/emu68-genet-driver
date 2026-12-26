@@ -12,7 +12,7 @@ function(genet_logic_program name)
         SOURCES ${ARGN}
         INCLUDES ${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/genet.device/include
                  ${PROJECT_SOURCE_DIR}/runtime-config/include
-        LIBRARIES GIC400::gic400_headers Netdev::netdev_headers
+        LIBRARIES GIC400::gic400_headers InterruptLibrary::interrupt_headers Netdev::netdev_headers
         OPTIONS ${GENET_TEST_WARNINGS})
 endfunction()
 

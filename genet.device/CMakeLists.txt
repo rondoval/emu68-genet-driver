@@ -74,6 +74,7 @@ target_link_libraries(genet.device
         runtime-config
         Emu68Common::common
         GIC400::gic400_headers
+        InterruptLibrary::interrupt_headers
         Netdev::netdev_headers
 )
 

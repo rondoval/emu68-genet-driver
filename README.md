@@ -50,7 +50,8 @@ closes it. Monitoring tools (`genet-stats`, `netdev-stats`) work beside either.
   of them; the one from the `-rangeops` archive, faster, needs an Emu68 with the dcache
   extensions (newer than 1.1.0-beta.1, or a custom build) and refuses to load without
   them.
-- `gic400.library` at runtime: interrupt delivery depends on it. Emu68 carries it.
+- An interrupt library at runtime: `interrupt.library` (version 2) on an Emu68 that carries it,
+  `gic400.library` on every other. Emu68 carries the latter since 1.1.0-beta.1.
 - A network stack: lwip-amiga, or any SANA-II stack. lwip-amiga 1.9 (`bsdsocket.library`
   4.109) or newer uses the netdev interface by itself. 1.4 to 1.8 take the SANA-II
   interface, which works but is slower, unless the interface file says `TYPE=NETDEV`;
@@ -162,7 +163,7 @@ is mainly an example of how to use the driver's SANA-II statistics.
 
 Built through the **emu68-driver-stack** superproject, which supplies the Bebbo
 cross-toolchain and the companion CMake packages (`emu68-common`, `emu68-gic400-library`,
-and `Netdev` from lwip-amiga). From a superproject checkout:
+`emu68-interrupt-library`, and `Netdev` from lwip-amiga). From a superproject checkout:
 
 ```sh
 ./scripts/docker-build.sh --target emu68-genet-driver-netdev   # no local toolchain needed

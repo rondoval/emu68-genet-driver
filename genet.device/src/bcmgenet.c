@@ -16,14 +16,10 @@
 
 #ifdef __INTELLISENSE__
 #include <clib/exec_protos.h>
-#include <clib/gic400_protos.h>
 #else
 #define __NOLIBBASE__
 #define EXEC_BASE_NAME SysBase /* a local in every function: see GenetUnit.sysBase */
 #include <proto/exec.h>
-
-#define GIC400_BASE_NAME unit->device->gic400Base
-#include <proto/gic400.h>
 #endif
 
 #include <exec/types.h>
@@ -33,6 +29,7 @@
 #include <bits.h>
 #include <cache_ops.h>
 #include <errors.h>
+#include <intline.h>
 #include <iomem.h>
 #include <memory.h>
 #include <timing.h>
@@ -68,6 +65,7 @@ void bcmgenet_perf_tick(struct GenetUnit *unit)
 
 u32 bcmgenet_gmac_eth_start(struct GenetUnit *unit)
 {
+	struct ExecBase *SysBase = unit->sysBase;
 	KprintfT("[genet] %s: Starting GENET\n", __func__);
 	u32 ret;
 
@@ -89,15 +87,20 @@ u32 bcmgenet_gmac_eth_start(struct GenetUnit *unit)
 	unit->irq0_isr.is_Data = (APTR)unit;
 	unit->irq0_isr.is_Code = (APTR)bcmgenet_isr0;
 
-	s32 irq_result = AddIntServerEx(unit->irq0_number, 0, FALSE, &unit->irq0_isr);
-	if (irq_result < 0)
+	/* The line of the interrupt DevTreeParse() found, at the library genet_open_libraries() opened */
+	const struct int_service *interrupts = &unit->device->interrupts;
+	LONG irq_result = int_line_resolve(interrupts, OpenResource((CONST_STRPTR) "devicetree.resource"),
+									   &unit->irq0_interrupt, &unit->irq0_line);
+	if (irq_result == INTERR_OK)
+		irq_result = int_line_add_server(interrupts, &unit->irq0_line, &unit->irq0_isr);
+	if (irq_result != INTERR_OK)
 	{
-		Kprintf("[genet] %s: can't register IRQ %ld\n", __func__, unit->irq0_number);
+		Kprintf("[genet] %s: no interrupt server on GENET's interrupt: error %ld\n", __func__, irq_result);
 		ret = EIO;
 		return ret;
 	}
 	unit->irq0_installed = TRUE;
-	Kprintf("[genet] %s: Interrupt server for IRQ %ld registered\n", __func__, unit->irq0_number);
+	Kprintf("[genet] %s: Interrupt server for IRQ %ld registered\n", __func__, unit->irq0_line.number);
 
 	bcmgenet_set_rx_mode(unit);
 
@@ -321,7 +324,7 @@ void bcmgenet_gmac_eth_stop(struct GenetUnit *unit)
 
 	if (unit->irq0_installed)
 	{
-		RemIntServerEx(unit->irq0_number, &unit->irq0_isr);
+		int_line_rem_server(&unit->device->interrupts, &unit->irq0_line, &unit->irq0_isr);
 		unit->irq0_installed = FALSE;
 	}
 

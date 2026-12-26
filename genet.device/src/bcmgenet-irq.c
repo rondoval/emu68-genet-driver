@@ -83,7 +83,7 @@ void bcmgenet_intr_disable(struct GenetUnit *unit)
 
 /**
  * bcmgenet_isr0() - The interrupt server of GENET's IRQ0: mask what fired and signal the unit task.
- * @SysBase: exec.library, in a6 as gic400.library calls a server.
+ * @SysBase: exec.library, in a6 as the interrupt library calls a server.
  * @unit: the unit, the server's is_Data.
  * @irq: the interrupt number; unused.
  *
