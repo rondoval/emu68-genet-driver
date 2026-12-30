@@ -34,10 +34,9 @@ static APTR open_ethernet(const struct GenetUnit *unit, APTR DeviceTreeBase)
 {
 	char alias[] = "ethernet0";
 	alias[sizeof(alias) - 2] = (char)('0' + unit->unitNumber);
-	CONST_STRPTR path = DT_GetAlias(DeviceTreeBase, (CONST_STRPTR)alias);
-	APTR key = path != NULL ? DT_OpenKey(path) : NULL;
+	APTR key = CDT_FindKeyByAlias(DeviceTreeBase, (CONST_STRPTR)alias);
 
-	if (!DT_IsCompatible(DeviceTreeBase, key, (CONST_STRPTR)GENET_COMPATIBLE) || !DT_IsAvailable(DeviceTreeBase, key))
+	if (!CDT_IsCompatible(DeviceTreeBase, key, (CONST_STRPTR)GENET_COMPATIBLE) || !CDT_IsAvailable(DeviceTreeBase, key))
 	{
 		Kprintf("[genet] %s: %s is no free " GENET_COMPATIBLE "\n", __func__, alias);
 		DT_CloseKey(key);
@@ -82,7 +81,7 @@ static BOOL find_mac_address(struct GenetUnit *unit, APTR DeviceTreeBase, APTR k
  */
 static BOOL find_registers_and_irq(struct GenetUnit *unit, APTR DeviceTreeBase, APTR key)
 {
-	unit->genetBase = DT_GetBaseAddressVirtual(DeviceTreeBase, key, 0);
+	unit->genetBase = CDT_GetRegAddress(DeviceTreeBase, key, 0);
 	if (unit->genetBase == NULL)
 	{
 		Kprintf("[genet] %s: Failed to get base address for GENET\n", __func__);
@@ -91,7 +90,7 @@ static BOOL find_registers_and_irq(struct GenetUnit *unit, APTR DeviceTreeBase, 
 	KprintfT("[genet] %s: register base: %08lx\n", __func__, unit->genetBase);
 
 	/* The driver does not use the second one, IRQ1 */
-	if (!DT_ResolveInterrupt(DeviceTreeBase, key, 0, &unit->irq0_interrupt))
+	if (!CDT_GetInterrupt(DeviceTreeBase, key, 0, &unit->irq0_interrupt))
 	{
 		Kprintf("[genet] %s: the node has no interrupt\n", __func__);
 		return FALSE;
@@ -112,22 +111,21 @@ static BOOL find_phy(struct GenetUnit *unit, APTR DeviceTreeBase, APTR key)
 	CONST_STRPTR mode = DT_GetPropValue(DT_FindProperty(key, (CONST_STRPTR) "phy-mode"));
 	unit->phy_interface = mode ? interface_for_phy_string((const char *)mode) : PHY_INTERFACE_MODE_NA;
 
-	const u32 handle = DT_GetPropertyValueULONG(DeviceTreeBase, key, "phy-handle", 0);
-	APTR phy = DT_FindByPHandle(DeviceTreeBase, key, handle);
-	if (phy == NULL)
+	struct dt_reference phy;
+	if (!CDT_GetReference(DeviceTreeBase, key, "phy-handle", NULL, 0, &phy))
 	{
-		Kprintf("[genet] %s: Failed to find phy key for handle %08lx\n", __func__, (ULONG)handle);
+		Kprintf("[genet] %s: phy-handle leads to no node\n", __func__);
 		return FALSE;
 	}
 
-	const u32 address = DT_GetPropertyValueULONG(DeviceTreeBase, phy, "reg", PHY_ADDRESS_NONE);
+	const u32 address = CDT_GetPropULONG(DeviceTreeBase, phy.key, "reg", PHY_ADDRESS_NONE);
 	if (address > PHY_ADDRESS_MAX)
 	{
 		Kprintf("[genet] %s: Invalid phy address %08lx\n", __func__, (ULONG)address);
 		return FALSE;
 	}
 	unit->phyaddr = (u8)address;
-	KprintfT("[genet] %s: %s at %lx, phy-mode %s\n", __func__, DT_GetKeyName(phy), (ULONG)address,
+	KprintfT("[genet] %s: %s at %lx, phy-mode %s\n", __func__, DT_GetKeyName(phy.key), (ULONG)address,
 			 phy_string_for_interface(unit->phy_interface));
 	return TRUE;
 }
@@ -170,15 +168,15 @@ static BOOL find_dma_ram(struct GenetUnit *unit, APTR DeviceTreeBase, APTR key)
  */
 static BOOL find_gpio(struct GenetUnit *unit, APTR DeviceTreeBase)
 {
-	APTR key = DT_FindCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)GPIO_COMPATIBLE, DT_STATUS_OKAY);
+	APTR key = CDT_FindKeyByCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)GPIO_COMPATIBLE, DT_STATUS_OKAY);
 
-	unit->gpioBase = DT_GetBaseAddressVirtual(DeviceTreeBase, key, 0);
+	unit->gpioBase = CDT_GetRegAddress(DeviceTreeBase, key, 0);
 	BOOL usable = unit->gpioBase != NULL;
 	if (!usable)
 		Kprintf("[genet] %s: no free " GPIO_COMPATIBLE " with an address\n", __func__);
 	for (u32 pin = PIN_RGMII_DATA_FIRST; usable && pin <= PIN_RGMII_DATA_LAST; pin++)
 	{
-		usable = DT_IsPinFree(DeviceTreeBase, key, pin);
+		usable = CDT_IsPinFree(DeviceTreeBase, key, pin);
 		if (!usable)
 			Kprintf("[genet] %s: GPIO %lu is taken\n", __func__, (ULONG)pin);
 	}
@@ -203,7 +201,7 @@ u32 DevTreeParse(struct GenetUnit *unit)
 		return ENODEV;
 	}
 
-	if (!DT_GetClock(DeviceTreeBase, &unit->clock))
+	if (!CDT_GetClock(DeviceTreeBase, &unit->clock))
 	{
 		Kprintf("[genet] %s: no clock in the device tree\n", __func__);
 		return ENODEV;

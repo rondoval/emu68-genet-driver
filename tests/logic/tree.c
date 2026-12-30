@@ -116,7 +116,7 @@ static BOOL step_parse(void *context, const char *prefix, const char *operands)
     logic_print_address(key, unit->localMacAddress);
     /* The number at the GIC, which is what gic400.library takes */
     logic_key(key, prefix, ".irq");
-    kv_num(key, DT_GetGicNumber(OpenResource((CONST_STRPTR) "devicetree.resource"), &unit->irq0_interrupt));
+    kv_num(key, CDT_GetGicNumber(OpenResource((CONST_STRPTR) "devicetree.resource"), &unit->irq0_interrupt));
     logic_print_number(prefix, ".phy", unit->phyaddr);
     logic_print_text(prefix, ".mode", phy_string_for_interface(unit->phy_interface));
     print_ram(unit, prefix);
