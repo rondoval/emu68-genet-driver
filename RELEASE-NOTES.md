@@ -2,17 +2,14 @@
 
 Changes since v5.1.
 
-- **Ready for coming Emu68 versions,** which describe the Pi's memory and pins to the drivers in
-  a new way. On today's Emu68 nothing changes.
+- **Needs Emu68 26.0 or later.**
+- **Ready for later Emu68 versions.** On today's nothing changes.
 
 ---
 
 ## Build & tooling
 
-- Needs emu68-common 3.0 or newer.
-- The driver takes its interrupt from `interrupt.library` on an Emu68 that carries it, and from
-  `gic400.library` on every other, as before. Building it needs the headers of
-  emu68-interrupt-library.
+- Needs emu68-common 3.0 and the headers of emu68-interrupt-library.
 
 ---
 
