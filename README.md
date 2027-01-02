@@ -47,8 +47,7 @@ closes it. Monitoring tools (`genet-stats`, `netdev-stats`) work beside either.
 - AmigaOS 3.0 or newer (Kickstart V39 or newer).
 - PiStorm32-lite with a Raspberry Pi 4B or CM4.
 - Emu68 26.0 or newer. The library that serves interrupts (`interrupt.library` or
-  `gic400.library`) is part of it. Take the driver from the stack's `-rangeops` archive: it is
-  the faster one.
+  `gic400.library`) is part of it.
 - A network stack: lwip-amiga, or any SANA-II stack. lwip-amiga 1.9 (`bsdsocket.library`
   4.109) or newer uses the netdev interface by itself. 1.4 to 1.8 take the SANA-II
   interface, which works but is slower, unless the interface file says `TYPE=NETDEV`;
@@ -167,10 +166,9 @@ cross-toolchain and the companion CMake packages (`emu68-common`, `emu68-gic400-
 ```
 
 The superproject orders `lwip-amiga` before `genet.device` (which consumes the exported
-`Netdev` package) and shares the stack-wide debug backend / `EMU68_TIER` options. The
-default build is the `-rangeops` driver; `EMU68_CONFIGURE_ARGS="-DEMU68_FORCE_LVO_CACHE_OPS=ON"`
-builds the standard one, whose cache maintenance goes through exec's
-`CachePreDMA`/`CachePostDMA`.
+`Netdev` package) and shares the stack-wide debug backend / `EMU68_TIER` options. For
+a comparison, `EMU68_CONFIGURE_ARGS="-DEMU68_FORCE_LVO_CACHE_OPS=OFF"` builds a driver that
+emits Emu68's cache opcodes inline instead of calling exec; no release has it.
 
 ## License
 
